@@ -1,6 +1,11 @@
 'use strict';
 const paints = {
   wood: { name: '나무색', top: '#f3d5aa', left: '#d5a36e', right: '#ba8956', edge: '#986b43' },
+  red: { name:'빨간색', top:'#ffa08e', left:'#e47864', right:'#c65a4c', edge:'#984534' },
+  yellow: { name:'노란색', top:'#ffe894', left:'#f2c952', right:'#d8a63c', edge:'#967226' },
+  green: { name:'초록색', top:'#a8dfb0', left:'#74ba85', right:'#52966a', edge:'#356b4d' },
+  blue: { name:'파란색', top:'#a0c9fc', left:'#73a6e4', right:'#5487c5', edge:'#3e6091' },
+  purple: { name:'보라색', top:'#d6b8ef', left:'#b18dcf', right:'#916eb6', edge:'#695286' }
 };
 function svgNode(name, attributes = {}) {
   const node = document.createElementNS('http://www.w3.org/2000/svg', name);

@@ -125,6 +125,7 @@ function showReward(key) {
   if (key==='art') {
     const preview=svgNode('svg',{viewBox:artViewBox(),role:'img','aria-label':'내가 만든 '+orders[orderIndex].name});
     for (const piece of artBoard.children) if (piece.hasAttribute('data-art-id') || piece.hasAttribute('data-art-decoration')) preview.append(piece.cloneNode(true));
+    preview.querySelector('[data-art-bubble]')?.removeAttribute('tabindex');
     art.append(preview);title=orders[orderIndex].name+' 전시회';speech=orders[orderIndex].talk+' 친구에게 소개해 보세요.';
   } else if(key==='copy'){
     art.append(festivalIcon('copy'));title='네 가지 모양 완성!';speech='놓인 자리와 층수를 살펴보고 예시와 똑같이 쌓았어요.';

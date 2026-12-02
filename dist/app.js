@@ -152,7 +152,11 @@ $('#next').addEventListener('click', () => {
 });
 $('#modes').addEventListener('click',event => {
   if (!event.target.dataset.mode) return;
-  if(active==='art'){cancelDrag();if(artSpinning)setArtSpinning(false);}
+  if(active==='art'){
+    cancelDrag();
+    if(artTool==='paint')equipTool(null);
+    if(artSpinning)setArtSpinning(false);
+  }
   currentState().mode = event.target.dataset.mode;
   if(active==='art')tell(toolInstruction());
   else tell(currentState().mode === 'add' ? '칸을 누르면 한 개씩 쌓여요.' : '칸을 누르면 맨 위 블록이 빠져요.');
@@ -233,10 +237,12 @@ function route(moveFocus) {
 const supply=$('#wood-supply');
 supply.prepend(icon(['wood']));
 supply.addEventListener('pointerdown',e=>{
+  if(artTool==='paint')equipTool(null);
   if(artSpinning)setArtSpinning(false);
   state.art.mode='add';updateBoard();beginDrag(e,'wood');
 });
 supply.addEventListener('click',()=>{
+  if(artTool==='paint')equipTool(null);
   if(artSpinning)setArtSpinning(false);
   state.art.mode='add';tell('빈 곳이나 나무의 면을 눌러 붙여요.');updateBoard();
 });

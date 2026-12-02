@@ -7,8 +7,8 @@ let nextArtId = 1;
 let drag = null;
 let keyboardPoint = { x: 280, y: 210 };
 
-function localPoint(event) {
-  const matrix = artBoard.getScreenCTM();
+function localPoint(event,surface=artBoard) {
+  const matrix = surface?.getScreenCTM();
   if (!matrix) return null;
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
 }
@@ -116,6 +116,7 @@ function drawArt(ghost = null) {
   decorateArtBoard(artBoard);
 }
 function cancelDrag() {
+  cancelBubbleDrag();
   if (!drag) return;
   clearTimeout(drag.holdTimer);
   const {capture, pointer} = drag;
@@ -156,7 +157,7 @@ function moveDrag(event) {
   if (!p || (!drag.moved && Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)<6)) return;
   drag.moved=true;
   clearTimeout(drag.holdTimer);
-  if(state.art.mode==='remove')return;
+  if(state.art.mode!=='add')return;
   if (drag.piece && event.pointerType==='mouse') drag.picked=true;
   if (!drag.source && !drag.picked) return;
   const remaining=withoutMovingBlock(drag.piece);
@@ -181,11 +182,21 @@ function removeArt(piece){
   artBlocks.splice(0,artBlocks.length,...remaining);
   tell('나무 한 개를 뺐어요.');
 }
+function paintArt(piece){
+  if(!ownsTool('paint'))return;
+  if(!piece){tell('색을 바꿀 나무를 톡 눌러요.');return;}
+  if(piece.color===paintColor){tell('이미 '+paints[paintColor].name+'이에요.');return;}
+  saveUndo();
+  piece.color=paintColor;
+  tell('나무 한 개를 '+paints[paintColor].name+'으로 칠했어요.');
+}
 function finishDrag(event) {
   if (!drag || event.pointerId !== drag.pointer) return;
   const p=localPoint(event);
   if (withinBoard(p)) {
-    if(state.art.mode==='remove'){
+    if(state.art.mode==='paint'){
+      if(!drag.moved)paintArt(drag.piece);
+    } else if(state.art.mode==='remove'){
       if(!drag.moved)removeArt(drag.piece);
     } else if (drag.picked) {
       const movedAway=Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>=6;
@@ -201,7 +212,7 @@ artBoard.addEventListener('pointerdown', event => beginDrag(event,null));
 window.addEventListener('pointermove',moveDrag);
 window.addEventListener('pointerup',finishDrag);
 window.addEventListener('pointercancel',event => { if (drag?.pointer === event.pointerId) cancelDrag(); });
-artBoard.addEventListener('contextmenu',event=>{if (active==='art' && !artSpinning) event.preventDefault();});
+artBoard.addEventListener('contextmenu',event=>{if (active==='art' && (!artSpinning || bubbleDrag)) event.preventDefault();});
 window.addEventListener('blur',cancelDrag);
 artBoard.addEventListener('keydown', event => {
   if (active !== 'art' || artSpinning || drag) return;
@@ -212,13 +223,14 @@ artBoard.addEventListener('keydown', event => {
     const box=artBoard.viewBox.baseVal;
     keyboardPoint = {x:Math.max(box.x+artWidth,Math.min(box.x+box.width-artWidth,keyboardPoint.x+dx)),
       y:Math.max(box.y+32,Math.min(box.y+box.height-32,keyboardPoint.y+dy))};
-    if(state.art.mode==='remove'){
+    if(state.art.mode!=='add'){
       drawArt();const hit=artBlockAt(keyboardPoint);
       if(hit)artBoard.querySelector('[data-art-id="'+hit.id+'"]').classList.add('picked-block');
     } else drawArt(dropLocation(keyboardPoint));
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
-    if(state.art.mode==='remove')removeArt(artBlockAt(keyboardPoint));
+    if(state.art.mode==='paint')paintArt(artBlockAt(keyboardPoint));
+    else if(state.art.mode==='remove')removeArt(artBlockAt(keyboardPoint));
     else placeArt(keyboardPoint,'wood');
     updateBoard();
   }

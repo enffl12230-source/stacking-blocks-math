@@ -174,6 +174,16 @@ dialog::backdrop { background:#20233c9e; }
 #rabbit-directions { display:flex; gap:6px; flex-wrap:wrap; margin-top:7px; }
 #art-options { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px; padding:14px; border-radius:12px; background:#fff3d8; }
 #art-options label { font-weight:750; }
+#art-options form p { flex-basis:100%; }
+#art-options fieldset { min-width:0; border:0; padding:0; margin:0; }
+#paint-colors { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+#paint-colors label { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:4px 8px; border:2px solid transparent; border-radius:10px; background:white; cursor:pointer; }
+#paint-colors input { appearance:none; width:18px; height:18px; margin:0; padding:0; border:1px solid #66574b; border-radius:50%; background:var(--swatch); }
+#paint-colors label:has(:checked) { border-color:var(--blue); }
+#paint-colors label:focus-within { outline:2px solid var(--blue); outline-offset:2px; }
+#board [data-art-bubble] { cursor:grab; user-select:none; touch-action:none; }
+#board [data-art-bubble].held { cursor:grabbing; }
+#board [data-art-bubble]:focus-visible rect, #board [data-art-bubble].held rect { stroke:#38589d; stroke-width:3; }
 #art-options form { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 #concept-reading { background:#faf2d8; color:#574628; border-radius:12px; padding:12px; }
 .concept-play { display:inline-block; color:white; background:var(--blue); }
@@ -192,13 +202,14 @@ dialog::backdrop { background:#20233c9e; }
 .shop-heading { justify-content:space-between; }
 .shop-heading h2 { font-size:1.35rem; }
 .art-shop > p { margin:6px 0; }
-#shop-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0; }
+#shop-items { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:12px 0; }
 #shop-items article { background:white; border:1px solid #dfd4c4; border-radius:14px; padding:12px; display:grid; grid-template-columns:42px 1fr; gap:4px 8px; align-items:center; }
 #shop-items svg { width:42px; height:42px; }
 #shop-items h3 { font-size:1.1rem; margin:0; }
 #shop-items article p, #shop-items button { grid-column:1/-1; }
 #shop-items button { margin-top:6px; }
 #shop-status:empty { display:none; }
+@media(min-width:651px) and (max-width:900px) { #shop-items { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:650px) {
   #shop-items { grid-template-columns:1fr; }
   #shop-items article { grid-template-columns:36px 1fr auto; }
