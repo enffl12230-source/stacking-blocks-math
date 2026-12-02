@@ -1,5 +1,5 @@
 'use strict';
-// A block occupies one integer (column, row, layer) cell. Project only for drawing and hit testing.
+// Grid addresses describe the layers. World coordinates keep faces together when blocks have different sizes.
 const artWidth = 35, artDepth = 17.5, artHeight = 39;
 const artBoard = document.querySelector('#board');
 const artBlocks = [];
@@ -16,8 +16,28 @@ function withinBoard(p) {
   const box=artBoard.viewBox.baseVal;
   return p && p.x>=box.x && p.x<=box.x+box.width && p.y>=box.y && p.y<=box.y+box.height;
 }
-function artCenter({col,row,level=0}) {
-  return {x:280+(col-row)*artWidth, y:210+(col+row)*artDepth-level*artHeight};
+function blockSize(block) { return block.scale ?? 1; }
+function blockPosition(block) { return block.position ?? [block.col,(block.level ?? 0)+.5,block.row]; }
+function artCenter(block) {
+  const [x,y,z]=blockPosition(block);
+  return {x:280+(x-z)*artWidth, y:210+(x+z)*artDepth-(y-.5)*artHeight};
+}
+function separation(a,b) {
+  const first=blockPosition(a), second=blockPosition(b), reach=(blockSize(a)+blockSize(b))/2;
+  return first.map((v,i)=>Math.abs(v-second[i])-reach);
+}
+function faceNeighbors(a,b) {
+  const gaps=separation(a,b);
+  return gaps.every(gap=>gap<.00001) && gaps.filter(gap=>gap>-.00001).length===1;
+}
+function fitsArt(cell,pieces) {
+  return !pieces.some(b=>(sameColumn(b,cell) && b.level===cell.level) || separation(b,cell).every(gap=>gap<-.00001));
+}
+function attachedCell(hit,dc,dr,scale) {
+  const [x,y,z]=blockPosition(hit), other=blockSize(hit), reach=(other+scale)/2;
+  const top=dc===0 && dr===0;
+  return {col:hit.col+dc,row:hit.row+dr,level:hit.level+Number(top),scale,snapped:true,
+    position:[x+dc*reach,y+(top ? reach : (scale-other)/2),z+dr*reach]};
 }
 const artFloor=[];
 for (let diagonal=Math.ceil((artWidth-280)/artWidth); diagonal<=(560-artWidth-280)/artWidth;diagonal++) {
@@ -26,11 +46,42 @@ for (let diagonal=Math.ceil((artWidth-280)/artWidth); diagonal<=(560-artWidth-28
   }
 }
 function sameColumn(a,b) { return a.col===b.col && a.row===b.row; }
-function artDepthOrder(a,b) { return (a.col+a.row)-(b.col+b.row) || a.level-b.level; }
+// Slide across the chosen face when a larger block would clip a neighboring tower.
+function fitAttachment(hit,dc,dr,scale,pieces) {
+  const cell=attachedCell(hit,dc,dr,scale);
+  if(pieces.some(b=>sameColumn(b,cell) && b.level===cell.level))return null;
+  if(fitsArt(cell,pieces))return cell;
+  const normal=dc ? 0 : dr ? 2 : 1, tangents=[0,1,2].filter(i=>i!==normal);
+  const origin=cell.position, anchor=blockPosition(hit), margin=Math.max(scale,blockSize(hit))/2;
+  const choices=tangents.map(axis=>{
+    const values=new Set([origin[axis]]);
+    for(const b of pieces){
+      const reach=(blockSize(b)+scale)/2, p=blockPosition(b);
+      if(Math.abs(p[normal]-origin[normal])>=reach-.00001)continue;
+      for(const edge of [p[axis]-reach,p[axis]+reach]){
+        if(Math.abs(edge-anchor[axis])<=margin+.00001)values.add(edge);
+      }
+    }
+    return [...values];
+  });
+  let best=null, distance=Infinity;
+  for(const first of choices[0])for(const second of choices[1]){
+    const position=[...origin];position[tangents[0]]=first;position[tangents[1]]=second;
+    const score=Math.hypot(first-origin[tangents[0]],second-origin[tangents[1]]);
+    if(score>=distance || position[1]<scale/2-.00001)continue;
+    const candidate={...cell,position};
+    if(fitsArt(candidate,pieces)){distance=score;best=candidate;}
+  }
+  return best;
+}
+function artDepthOrder(a,b) {
+  const [ax,ay,az]=blockPosition(a), [bx,by,bz]=blockPosition(b);
+  return (ax+az-bx-bz) + (ay-by)*(2*artDepth/artHeight);
+}
 function artBlockAt(p,pieces=artBlocks) {
   return [...pieces].sort(artDepthOrder).reverse().find(piece=>{
-    const center=artCenter(piece), across=Math.abs(p.x-center.x)/artWidth;
-    return across<=1 && Math.abs(p.y-center.y)<=artHeight/2+artDepth*(1-across);
+    const center=artCenter(piece), scale=blockSize(piece), across=Math.abs(p.x-center.x)/(artWidth*scale);
+    return across<=1 && Math.abs(p.y-center.y)<=(artHeight/2+artDepth*(1-across))*scale;
   });
 }
 function withoutMovingBlock(piece) {
@@ -38,50 +89,71 @@ function withoutMovingBlock(piece) {
   const column=new Set(artBlocks.filter(b=>sameColumn(b,piece)).map(b=>b.level));
   let gap=piece.level+1;
   while(column.has(gap))gap++;
-  return artBlocks.filter(b=>b.id!==piece.id).map(b=>
-    sameColumn(b,piece) && b.level>piece.level && b.level<gap ? {...b,level:b.level-1} : b);
+  const above=b=>sameColumn(b,piece) && b.level>piece.level && b.level<gap;
+  const remaining=artBlocks.filter(b=>b.id!==piece.id), fixed=remaining.filter(b=>!above(b));
+  let fall=blockSize(piece);
+  for(const b of remaining.filter(above)){
+    const [x,y,z]=blockPosition(b), bottom=y-blockSize(b)/2;
+    fall=Math.min(fall,bottom);
+    for(const support of fixed){
+      const [sx,sy,sz]=blockPosition(support), top=sy+blockSize(support)/2;
+      const reach=(blockSize(b)+blockSize(support))/2;
+      if(top<=bottom+.00001 && Math.abs(x-sx)<reach-.00001 && Math.abs(z-sz)<reach-.00001){
+        fall=Math.min(fall,Math.max(0,bottom-top));
+      }
+    }
+  }
+  return remaining.map(b=>{
+    if(!above(b))return b;
+    const [x,y,z]=blockPosition(b);
+    return {...b,level:b.level-1,position:[x,y-fall,z]};
+  });
 }
 function artFaceAt(p,block) {
   const center=artCenter(block), dx=p.x-center.x;
-  const frontTop=center.y-artHeight/2+artDepth*(1-Math.abs(dx)/artWidth);
+  const scale=blockSize(block);
+  const frontTop=center.y-artHeight*scale/2+artDepth*(scale-Math.abs(dx)/artWidth);
   return p.y<=frontTop ? 'top' : dx<0 ? 'left' : 'right';
 }
-function dropLocation(p,pieces=artBlocks,tapped=null,face=null) {
+function dropLocation(p,pieces=artBlocks,tapped=null,face=null,scale=1) {
   const hit=tapped || artBlockAt(p,pieces);
   if (hit) {
     const side=face || artFaceAt(p,hit);
-    const cell={col:hit.col+Number(side==='right'),row:hit.row+Number(side==='left'),level:hit.level+Number(side==='top'),snapped:true};
-    return pieces.some(b=>sameColumn(b,cell) && b.level===cell.level) ? null : cell;
+    return fitAttachment(hit,Number(side==='right'),Number(side==='left'),scale,pieces);
   }
-  const heights=new Map();
-  const key=(c,r)=>c+','+r;
-  for (const b of pieces) heights.set(key(b.col,b.row),Math.max(heights.get(key(b.col,b.row))||0,b.level+1));
-  const height=(c,r)=>heights.get(key(c,r))||0;
-  let best=null, bestScore=Infinity;
-  for (const {col,row} of artFloor) {
-    const level=height(col,row), center=artCenter({col,row,level});
-    const attached=Boolean(level || height(col-1,row) || height(col+1,row) || height(col,row-1) || height(col,row+1));
-    const score=Math.hypot(p.x-center.x,p.y-center.y)+(attached ? 0 : 13);
-    if (score<bestScore) { bestScore=score; best={col,row,level,snapped:attached}; }
+  const columns=new Map(), floor=new Map(), key=(c,r)=>c+','+r;
+  for (const b of pieces) {
+    const k=key(b.col,b.row);
+    if(!columns.has(k) || columns.get(k).level<b.level)columns.set(k,b);
+    if(b.level===0)floor.set(k,b);
   }
-  return best;
+  const candidates=artFloor.map(({col,row})=>{
+    let cell;
+    const tower=columns.get(key(col,row));
+    if(tower)cell=attachedCell(tower,0,0,scale);
+    else {
+      for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const neighbor=floor.get(key(col-dc,row-dr));
+        if(neighbor){cell=attachedCell(neighbor,dc,dr,scale);break;}
+      }
+      cell??={col,row,level:0,scale,position:[col,scale/2,row],snapped:false};
+    }
+    const center=artCenter(cell);
+    return {cell,score:Math.hypot(p.x-center.x,p.y-center.y)+(cell.snapped ? 0 : 13)};
+  });
+  candidates.sort((a,b)=>a.score-b.score);
+  return candidates.find(({cell})=>fitsArt(cell,pieces))?.cell ?? null;
 }
 function artViewBox() {
   let left=0,right=560,top=0,bottom=380;
-  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
   for(const b of artBlocks){
-    const p=artCenter(b);
-    minX=Math.min(minX,p.x-artWidth-6);maxX=Math.max(maxX,p.x+artWidth+6);
-    minY=Math.min(minY,p.y-artHeight-40);maxY=Math.max(maxY,p.y+40);
+    const p=artCenter(b), k=blockSize(b);
+    const halfWidth=artWidth*k+6, halfHeight=(artHeight/2+artDepth)*k+8;
+    left=Math.min(left,p.x-halfWidth);right=Math.max(right,p.x+halfWidth);
+    top=Math.min(top,p.y-halfHeight);bottom=Math.max(bottom,p.y+halfHeight);
   }
-  left=Math.min(left,minX);right=Math.max(right,maxX);top=Math.min(top,minY);bottom=Math.max(bottom,maxY);
-  const ratio=560/380, scale=artStyle.scale;
-  // Leave room for the largest size even when the artwork grows beyond the original board.
-  const width=Math.max(right-left,(bottom-top)*ratio,(maxX-minX)*1.3,(maxY-minY)*ratio*1.3)/scale;
-  const height=width/ratio;
-  const x=Math.min(minX,Math.max(maxX-width,(left+right-width)/2));
-  const y=Math.min(minY,Math.max(maxY-height,(top+bottom-height)/2));
-  return [x,y,width,height].join(' ');
+  const ratio=560/380, width=Math.max(right-left,(bottom-top)*ratio), height=width/ratio;
+  return [(left+right-width)/2,(top+bottom-height)/2,width,height].join(' ');
 }
 function drawArt(ghost = null) {
   artBoard.setAttribute('viewBox',artViewBox());
@@ -92,7 +164,8 @@ function drawArt(ghost = null) {
   const fragment = document.createDocumentFragment();
   for (const piece of pieces) {
     const b={...piece,...artCenter(piece)};
-    const block = cube(b.x,b.y,b.color,artWidth,artDepth,artHeight);
+    const k=blockSize(b);
+    const block = cube(b.x,b.y,b.color,artWidth*k,artDepth*k,artHeight*k);
     if (b.ghost) {
       block.setAttribute('opacity','.58');
       block.setAttribute('pointer-events','none');
@@ -102,7 +175,7 @@ function drawArt(ghost = null) {
       }));
     } else {
       block.dataset.artId = b.id;
-      block.setAttribute('aria-label',paints[b.color].name+' 쌓기나무 '+(b.level+1)+'층');
+      block.setAttribute('aria-label',(k<1?'작은 ':k>1?'큰 ':'')+paints[b.color].name+' 쌓기나무 '+(b.level+1)+'층');
     }
     fragment.append(block);
   }
@@ -161,16 +234,16 @@ function moveDrag(event) {
   if (drag.piece && event.pointerType==='mouse') drag.picked=true;
   if (!drag.source && !drag.picked) return;
   const remaining=withoutMovingBlock(drag.piece);
-  drawArt(withinBoard(p) ? dropLocation(intendedPoint(p),remaining) : null);
+  drawArt(withinBoard(p) ? dropLocation(intendedPoint(p),remaining,null,null,drag.piece ? blockSize(drag.piece) : 1) : null);
 }
 function placeArt(p,color,moving=null,tapped=null,face=null) {
   const pieces=withoutMovingBlock(moving);
-  const target=dropLocation(p,pieces,tapped,face);
-  if(!target){tell('그 면에는 나무가 붙어 있어요. 보이는 다른 면을 눌러요.');return;}
+  const target=dropLocation(p,pieces,tapped,face,moving ? blockSize(moving) : 1);
+  if(!target){tell('여기는 나무를 놓을 자리가 부족해요. 다른 면이나 빈 곳을 눌러요.');return;}
   if (moving && sameColumn(moving,target) && moving.level===target.level) return;
   saveUndo();
   const piece={id:moving ? moving.id : nextArtId++,color,
-    col:target.col,row:target.row,level:target.level};
+    col:target.col,row:target.row,level:target.level,scale:target.scale,position:target.position};
   if (moving) artBlocks.splice(0,artBlocks.length,...pieces);
   artBlocks.push(piece);
   tell((piece.level+1)+'층에 '+paints[color].name+' 블록을 '+(moving ? '옮겼어요.' : '놓았어요.'));
@@ -190,11 +263,60 @@ function paintArt(piece){
   piece.color=paintColor;
   tell('나무 한 개를 '+paints[paintColor].name+'으로 칠했어요.');
 }
+function resizeArt(piece) {
+  if(!ownsTool('size'))return;
+  if(!piece){tell('크기를 바꿀 나무 한 개를 톡 눌러요.');return;}
+  const delta=artSize-blockSize(piece);
+  if(!delta){tell('이미 고른 크기예요. 다른 나무도 눌러 보세요.');return;}
+  saveUndo();
+  const center=blockPosition(piece);
+  const connected=new Set([piece]);
+  for(const b of connected){
+    for(const candidate of artBlocks){
+      if(!connected.has(candidate) && faceNeighbors(b,candidate))connected.add(candidate);
+    }
+  }
+  // Keep the base on its support and carry touching neighbors along with the moving faces.
+  const positions=artBlocks.map(b=>{
+    const p=[...blockPosition(b)];
+    if(b===piece)p[1]+=delta/2;
+    else if(connected.has(b)){
+      const reach=(blockSize(b)+blockSize(piece))/2;
+      for(const axis of [0,2]){
+        const offset=p[axis]-center[axis];
+        if(Math.abs(offset)>=reach-.00001)p[axis]+=Math.sign(offset)*delta/2;
+      }
+      if(p[1]-center[1]>=reach-.00001)p[1]+=delta;
+    }
+    return p;
+  });
+  // If growing reaches another part of the sculpture, preserve a separating face
+  // for every pair. Order on each axis is taken from the original arrangement.
+  const sizes=artBlocks.map(b=>b===piece ? artSize : blockSize(b));
+  const limits=artBlocks.map(()=>[[],[],[]]);
+  for(let i=0;i<artBlocks.length;i++)for(let j=0;j<i;j++){
+    const a=artBlocks[i], b=artBlocks[j], gaps=separation(a,b);
+    const axis=gaps.indexOf(Math.max(...gaps));
+    const [lo,hi]=blockPosition(a)[axis]<blockPosition(b)[axis] ? [i,j] : [j,i];
+    limits[hi][axis].push(lo);
+  }
+  for(const axis of [0,1,2]){
+    const order=artBlocks.map((_,i)=>i).sort((i,j)=>blockPosition(artBlocks[i])[axis]-blockPosition(artBlocks[j])[axis]);
+    for(const hi of order)for(const lo of limits[hi][axis]){
+      positions[hi][axis]=Math.max(positions[hi][axis],positions[lo][axis]+(sizes[hi]+sizes[lo])/2);
+    }
+  }
+  artBlocks.forEach((b,i)=>{b.position=positions[i];});
+  piece.scale=artSize;
+  tell('누른 나무 한 개의 크기를 바꿨어요.');
+}
 function finishDrag(event) {
   if (!drag || event.pointerId !== drag.pointer) return;
   const p=localPoint(event);
   if (withinBoard(p)) {
-    if(state.art.mode==='paint'){
+    if(state.art.mode==='size'){
+      if(!drag.moved)resizeArt(drag.piece);
+    } else if(state.art.mode==='paint'){
       if(!drag.moved)paintArt(drag.piece);
     } else if(state.art.mode==='remove'){
       if(!drag.moved)removeArt(drag.piece);
@@ -229,7 +351,8 @@ artBoard.addEventListener('keydown', event => {
     } else drawArt(dropLocation(keyboardPoint));
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
-    if(state.art.mode==='paint')paintArt(artBlockAt(keyboardPoint));
+    if(state.art.mode==='size')resizeArt(artBlockAt(keyboardPoint));
+    else if(state.art.mode==='paint')paintArt(artBlockAt(keyboardPoint));
     else if(state.art.mode==='remove')removeArt(artBlockAt(keyboardPoint));
     else placeArt(keyboardPoint,'wood');
     updateBoard();

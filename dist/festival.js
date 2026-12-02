@@ -76,14 +76,16 @@ function drawOrder() {
 function orderFits() {
   if (orderIndex < 0) return false;
   const theme = orders[orderIndex].theme;
-  function at(a,dx,dy,dz){
-    return artBlocks.some(b=>b.col===a.col+dx && b.row===a.row+dy && b.level===a.level+dz);
+  function neighbor(a,dc,dr,dl){
+    return artBlocks.find(b=>b.col===a.col+dc && b.row===a.row+dr && b.level===a.level+dl && faceNeighbors(a,b));
   }
   return artBlocks.some(a=>{
-    if(theme==='tall')return at(a,0,0,1) && at(a,0,0,2);
-    if(theme==='stack')return at(a,0,0,1);
-    if(theme==='arms')return (at(a,1,0,0) && at(a,-1,0,0)) || (at(a,0,1,0) && at(a,0,-1,0));
-    return at(a,1,0,0) || at(a,0,1,0);
+    if(theme==='tall' || theme==='stack'){
+      const above=neighbor(a,0,0,1);
+      return above && (theme==='stack' || neighbor(above,0,0,1));
+    }
+    if(theme==='arms')return (neighbor(a,1,0,0) && neighbor(a,-1,0,0)) || (neighbor(a,0,1,0) && neighbor(a,0,-1,0));
+    return neighbor(a,1,0,0) || neighbor(a,0,1,0);
   });
 }
 function renderMission() {

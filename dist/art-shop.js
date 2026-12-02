@@ -1,17 +1,18 @@
 'use strict';
 
 const artTools = {
-  size:{name:'크기 조절',price:1,legacy:'brush',detail:'작품 전체를 작게 또는 크게 보여 줘요.'},
+  size:{name:'크기 조절',price:1,legacy:'brush',detail:'크기를 고른 뒤 바꿀 나무 한 개를 톡 눌러요.'},
   background:{name:'배경 고르기',price:2,legacy:'stamp',detail:'내 작품에 어울리는 풍경을 골라요.'},
   bubble:{name:'말풍선 넣기',price:2,legacy:'copy',detail:'내 장난감이 할 말을 직접 써요.'},
   paint:{name:'나무 한 개 색칠하기',price:1,detail:'색을 고른 뒤 원하는 나무 한 개를 톡 눌러 칠해요.'}
 };
-const defaultArtStyle={scale:1,background:'plain',bubble:'',bubbleX:12,bubbleY:10};
+const defaultArtStyle={background:'plain',bubble:'',bubbleX:12,bubbleY:10};
 let artStyle={...defaultArtStyle};
 const walletPrefix='block-festival-wallet-v1/';
 const memoryFlags=new Set();
 let artTool=null;
 let paintColor='red';
+let artSize=1;
 function ownsTool(key){
   const legacy=artTools[key].legacy;
   return walletHas('tool/'+key) || Boolean(legacy && walletHas('tool/'+legacy));
@@ -39,15 +40,16 @@ function creditBalance() {
 function claimClue(key) {
   if (walletHas('puzzle/'+key)) return false;
   markWallet('puzzle/'+key);
-  refreshShop();
+  refreshWallet();
   return true;
 }
 function toolInstruction() {
+  if(state.art.mode==='size')return '크기를 고르고 바꿀 나무 한 개를 톡 눌러요.';
   if(state.art.mode==='paint')return '칠할 나무를 톡 눌러요. 나무색을 고르면 원래 색으로 돌아가요.';
   if(state.art.mode==='remove')return '빼고 싶은 나무 한 개를 톡 눌러요.';
   return '윗면은 위로, 옆면은 옆으로 붙어요. 옮기려면 꾹 누르고 끌어요.';
 }
-function refreshShop() {
+function refreshWallet() {
   const balance=creditBalance();
   for (const el of document.querySelectorAll('[data-balance]')) el.textContent='별빛 크레딧 '+balance+'개';
   for (const button of document.querySelectorAll('[data-shop-tool]')) {
@@ -58,21 +60,24 @@ function refreshShop() {
     if (owned) button.setAttribute('aria-pressed',String(artTool===key));
     else button.removeAttribute('aria-pressed');
   }
+}
+function refreshShop() {
+  refreshWallet();
   const panel=document.querySelector('#art-options');
   panel.hidden=active!=='art' || !artTool;
   for(const row of panel.querySelectorAll('[data-options]'))row.hidden=row.dataset.options!==artTool;
   document.querySelector('#build-tool').hidden=!artTool;
-  document.querySelector('#art-size').value=String(artStyle.scale);
+  document.querySelector('#art-size').value=String(artSize);
   document.querySelector('#art-background').value=artStyle.background;
   document.querySelector('#bubble-text').value=artStyle.bubble;
 }
 function equipTool(key,bought=false) {
   cancelDrag();
   artTool=key;
-  if(key==='paint'){
-    state.art.mode='paint';
+  if(key==='paint' || key==='size'){
+    state.art.mode=key;
     if(artSpinning)setArtSpinning(false);
-  } else if(state.art.mode==='paint')state.art.mode='add';
+  } else if(state.art.mode==='paint' || state.art.mode==='size')state.art.mode='add';
   refreshShop();
   updateBoard();
   document.querySelector('#shop-status').textContent=key ? artTools[key].name+(bought?' 구입!':' 선택!') : '';
@@ -94,10 +99,14 @@ async function useShopItem(key) {
   else purchase();
 }
 function changeArtStyle(key,value){
-  if(active!=='art' || !ownsTool({scale:'size',background:'background',bubble:'bubble'}[key]) || artStyle[key]===value)return;
+  if(active!=='art' || !ownsTool(key) || artStyle[key]===value)return;
   saveUndo();artStyle[key]=value;refreshShop();updateBoard();
 }
-document.querySelector('#art-size').addEventListener('change',e=>changeArtStyle('scale',Number(e.target.value)));
+document.querySelector('#art-size').addEventListener('change',e=>{
+  if(artSpinning)setArtSpinning(false);
+  artSize=Number(e.target.value);
+  tell(e.target.selectedOptions[0].textContent+'를 골랐어요. 바꿀 나무 한 개를 톡 눌러요.');
+});
 document.querySelector('#art-background').addEventListener('change',e=>changeArtStyle('background',e.target.value));
 document.querySelector('[data-options="bubble"]').addEventListener('submit',e=>{
   e.preventDefault();changeArtStyle('bubble',document.querySelector('#bubble-text').value.trim().slice(0,24));
@@ -106,7 +115,7 @@ document.querySelector('#bubble-remove').addEventListener('click',()=>changeArtS
 for(const key of ['red','yellow','green','blue','purple','wood']){
   const label=document.createElement('label'),radio=document.createElement('input');
   radio.type='radio';radio.name='block-paint';radio.value=key;radio.checked=key===paintColor;
-  radio.addEventListener('change',()=>{paintColor=key;});
+  radio.addEventListener('click',()=>{if(artSpinning)setArtSpinning(false);paintColor=key;});
   label.style.setProperty('--swatch',paints[key].left);
   label.append(radio,document.createTextNode(paints[key].name));
   document.querySelector('#paint-colors').append(label);
@@ -149,4 +158,4 @@ for (const [key,tool] of Object.entries(artTools)) {
   card.append(img,title,text,button);document.querySelector('#shop-items').append(card);
 }
 document.querySelector('#build-tool').addEventListener('click',()=>equipTool(null));
-window.addEventListener('storage',event=>{if (!event.key || event.key.startsWith(walletPrefix)) refreshShop();});
+window.addEventListener('storage',event=>{if (!event.key || event.key.startsWith(walletPrefix)) refreshWallet();});

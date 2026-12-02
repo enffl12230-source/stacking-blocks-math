@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f7f8f5">
   <meta name="description" content="격자를 눌러 쌓고, 설명을 읽고, 나만의 쌓기나무 작품을 만들어요.">
   <title>쌓기나무 놀이터</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg stroke='%23855d38' stroke-linejoin='round'%3E%3Cpath fill='%23f3d5aa' d='M2 9 16 2l14 7-14 7Z'/%3E%3Cpath fill='%23d5a36e' d='m2 9 14 7v14L2 23Z'/%3E%3Cpath fill='%23ba8956' d='m16 16 14-7v14l-14 7Z'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="treasure.css">
   <script src="drawing.js" defer></script>
@@ -112,7 +113,7 @@
         <div class="bench">
           <div class="bench-head"><h2 id="board-title">쌓기판</h2><button type="button" id="art-spin" aria-pressed="false" hidden>작품 돌리기</button><span id="count"></span></div>
           <div id="art-options" hidden>
-            <div data-options="size" hidden><label for="art-size">작품 전체 크기</label> <select id="art-size"><option value="0.75">작게</option><option value="1" selected>기본</option><option value="1.3">크게</option></select></div>
+            <div data-options="size" hidden><label for="art-size">나무 한 개 크기</label> <select id="art-size"><option value="0.75">작게</option><option value="1" selected>기본</option><option value="1.3">크게</option></select></div>
             <div data-options="background" hidden><label for="art-background">작품 배경</label> <select id="art-background"><option value="plain">그림 종이</option><option value="forest">초록 숲</option><option value="sunset">노을 하늘</option><option value="night">별이 뜬 밤</option></select></div>
             <form data-options="bubble" hidden><label for="bubble-text">작품이 하고 싶은 말</label> <input id="bubble-text" maxlength="24" autocomplete="off" placeholder="예쁜 꽃을 보러 가자!"><button type="submit">말풍선 넣기</button><button id="bubble-remove" type="button">말풍선 빼기</button><p>넣은 말풍선을 꾹 누르고 원하는 곳으로 끌어요.</p></form>
             <fieldset data-options="paint" hidden><legend>색을 고르고 칠할 나무 한 개를 눌러요.</legend><div id="paint-colors"></div></fieldset>

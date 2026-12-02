@@ -135,6 +135,9 @@ document.querySelector('#concept-controls').addEventListener('click',event=>{
   renderConcept();
 });
 
+document.querySelector('#layer-answer').addEventListener('input',()=>{
+  document.querySelector('#layer-response').textContent='';
+});
 document.querySelector('#layer-quiz').addEventListener('submit',event=>{
   event.preventDefault();
   const input=document.querySelector('#layer-answer'), answer=input.value.trim();

@@ -42,8 +42,8 @@ function floorCorners(x,z) {
 function occupied(stacks,x,y,z) {
   return x>=0 && x<size && z>=0 && z<size && y>=0 && y<stacks[z*size+x].length;
 }
-function projectBlock(x,level,z,color,view,group,hidden) {
-  const vertices=Array.from({length:8},(_,i)=>view.point(x+(i&1),level+((i>>2)&1),z+((i>>1)&1)));
+function projectBlock(x,level,z,color,view,group,hidden,side=1) {
+  const vertices=Array.from({length:8},(_,i)=>view.point(x+(i&1)*side,level+((i>>2)&1)*side,z+((i>>1)&1)*side));
   for (const face of cubeFaces) {
     const [nx,ny,nz]=face.normal;
     const facing=nx*view.eye[0]+ny*view.eye[1]+nz*view.eye[2];
@@ -139,16 +139,19 @@ function drawArtOrbit() {
     decorateArtBoard(artBoard);updateViewControls();
     return;
   }
-  const coords=model.map(b=>[b.col+.5,b.level+.5,b.row+.5]);
   const min=[Infinity,Infinity,Infinity], max=[-Infinity,-Infinity,-Infinity];
-  for (const center of coords) center.forEach((n,i)=>{min[i]=Math.min(min[i],n);max[i]=Math.max(max[i],n);});
+  for (const b of model) {
+    const half=blockSize(b)/2;
+    blockPosition(b).forEach((n,i)=>{min[i]=Math.min(min[i],n-half);max[i]=Math.max(max[i],n+half);});
+  }
   const mid=min.map((n,i)=>(n+max[i])/2);
-  const radius=Math.hypot(...max.map((n,i)=>n-mid[i]+.5));
-  const scale=Math.min(66,170/(radius*1.3))*artStyle.scale;
-  const view=sceneProjection(camera,mid,scale,280,190);
-  const depth=b=>view.depth(b.col,b.level,b.row);
-  model.sort((a,b)=>depth(a)-depth(b));
-  artBoard.replaceChildren(...model.map(b=>projectBlock(b.col,b.level,b.row,b.color,view,svgNode('g'),null)));
+  const radius=Math.hypot(...max.map((n,i)=>n-mid[i]));
+  const view=sceneProjection(camera,mid,Math.min(66,170/radius),280,190);
+  model.sort((a,b)=>view.depth(...blockPosition(a))-view.depth(...blockPosition(b)));
+  artBoard.replaceChildren(...model.map(b=>{
+    const side=blockSize(b), [x,y,z]=blockPosition(b).map(n=>n-side/2);
+    return projectBlock(x,y,z,b.color,view,svgNode('g',{'data-orbit-id':b.id}),null,side);
+  }));
   decorateArtBoard(artBoard);updateViewControls();
 }
 function setArtSpinning(value) {
@@ -189,7 +192,7 @@ function moveOrbit(event) {
   const turn=2*Math.PI/Math.max(240,orbit.surface.clientWidth);
   camera.yaw=(orbit.yaw-dx*turn)%(2*Math.PI);
   const pitch=orbit.pitch+dy*turn;
-  camera.pitch=active==='practice' ? Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch)) : pitch%(2*Math.PI);
+  camera.pitch=pitch%(2*Math.PI);
   camera.preset='free';camera.label='자유 회전';
   orbit.surface.classList.add('orbiting');
   drawBlockBoard();

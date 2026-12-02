@@ -33,7 +33,7 @@ function changeStack(index, fromKeyboard = false) {
   const s = currentState(), stack = s.stacks[index];
   if (s.mode === 'add' && stack.length === maxLayers) { tell('이 칸은 벌써 세 층이에요. 다른 칸에 쌓아 보세요.'); return; }
   if (s.mode === 'remove' && !stack.length) { tell('여기는 빈 칸이에요. 블록이 있는 칸을 눌러 보세요.'); return; }
-  if(active==='practice' && !practiceDelivered) resetRabbitAnswer();
+  if(active==='practice') resetRabbitAnswer();
   if (active==='quiz') questHintCell=null;
   if (active==='copy') modelMatched=false;
   saveUndo();
@@ -77,9 +77,10 @@ function updateBoard() {
   if (art && count) countLabel+=' · 가장 높은 탑 '+artBlocks.reduce((h,b)=>Math.max(h,b.level+1),0)+'층';
   $('#count').textContent=countLabel;
   $('#undo').disabled = !s.history.length;
-  $('#clear').disabled = count===0 && !(art && (artStyle.bubble || artStyle.background!=='plain' || artStyle.scale!==1));
+  $('#clear').disabled = count===0 && !(art && (artStyle.bubble || artStyle.background!=='plain'));
   $('#orientation').textContent = art ? (artSpinning ? '작품을 끌어 돌려요. 다 보았으면 ‘다시 꾸미기’를 눌러요.' : toolInstruction()) :
     (active==='quiz' ? '칸을 톡 누르면 쌓이고, 판을 끌면 돌아가요. ‘내 앞’이 맨 앞줄이에요.' : '끌어서 돌리거나 네 방향 버튼을 눌러요.');
+  if(art && !artSpinning)artBoard.setAttribute('aria-label','작업판. 방향키로 자리를 고르고 엔터로 선택해요. '+toolInstruction());
   updateViewControls();
   for (const button of $('#modes').children) button.setAttribute('aria-pressed',button.dataset.mode === s.mode);
   renderMission();
@@ -94,7 +95,7 @@ function showQuestion() {
   renderMission();
 }
 function reopenQuestion() {
-  if(active==='practice' && !practiceDelivered)resetRabbitAnswer();
+  if(active==='practice')resetRabbitAnswer();
   if (active==='copy')modelMatched=false;
   if (active !== 'quiz') return;
   solved = false; questHintCell=null; chestOpened=false;showQuestion();
@@ -154,7 +155,7 @@ $('#modes').addEventListener('click',event => {
   if (!event.target.dataset.mode) return;
   if(active==='art'){
     cancelDrag();
-    if(artTool==='paint')equipTool(null);
+    if(artTool==='paint' || artTool==='size')equipTool(null);
     if(artSpinning)setArtSpinning(false);
   }
   currentState().mode = event.target.dataset.mode;
@@ -237,12 +238,13 @@ function route(moveFocus) {
 const supply=$('#wood-supply');
 supply.prepend(icon(['wood']));
 supply.addEventListener('pointerdown',e=>{
-  if(artTool==='paint')equipTool(null);
+  if(active!=='art' || !e.isPrimary || e.button!==0)return;
+  if(artTool==='paint' || artTool==='size')equipTool(null);
   if(artSpinning)setArtSpinning(false);
   state.art.mode='add';updateBoard();beginDrag(e,'wood');
 });
 supply.addEventListener('click',()=>{
-  if(artTool==='paint')equipTool(null);
+  if(artTool==='paint' || artTool==='size')equipTool(null);
   if(artSpinning)setArtSpinning(false);
   state.art.mode='add';tell('빈 곳이나 나무의 면을 눌러 붙여요.');updateBoard();
 });

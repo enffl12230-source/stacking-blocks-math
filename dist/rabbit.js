@@ -36,7 +36,7 @@ function newRabbitSet(){
   rabbitRound=0;practiceDelivered=false;resetRabbitAnswer();
 }
 function resetRabbitAnswer(){
-  rabbitChecked=false;rabbitLeg=0;
+  practiceDelivered=false;rabbitChecked=false;rabbitLeg=0;
   document.querySelector('#rabbit-note').textContent='';
   document.querySelector('#rabbit-feedback').textContent='';
 }
