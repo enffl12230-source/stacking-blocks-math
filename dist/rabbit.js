@@ -61,7 +61,7 @@ function renderRabbit(title,body,action){
   const guiding=rabbitChecked && rabbitRound===2 && !practiceDelivered;
   guide.hidden=!guiding;
   title.textContent='토끼 문제 '+(rabbitRound+1)+' / 3 · '+rabbitKinds[rabbitRound];
-  body.textContent=practiceDelivered?'토끼가 네 말을 듣고 당근까지 왔어!':rabbitClue();
+  body.textContent=practiceDelivered?'토끼가 네 말을 듣고 당근까지 왔어!':guiding?'네가 만든 계단을 보고 토끼가 뛸 방향을 알려 줘.':rabbitClue();
   action.hidden=guiding && rabbitLeg<2;
   action.textContent=practiceDelivered?'새 문제로 다시 놀기':guiding?'길을 말했어요 · 당근 주기':rabbitChecked?'다음 토끼 문제':'토끼에게 확인받기';
   if(guiding){
@@ -80,8 +80,10 @@ function handleRabbitAction(){
   if(!rabbitChecked){
     const mismatch=rabbitMismatch();
     if(mismatch!==-1){
-      const need=rabbitPath().indexOf(mismatch)+1;
-      document.querySelector('#rabbit-feedback').textContent=positionName(mismatch)+(need?'에 '+need+'층이 되도록 쌓아 줘.':'은 비워 줘.');
+      const hints=['판에 적힌 ‘내 앞’에서 앞줄과 뒷줄을 찾아 봐. 첫 문장을 다시 읽어 줄래?',
+        '첫 나무를 짚고, 문제에 나온 쪽으로 손가락을 한 칸 옮겨 봐.',
+        '낮은 층부터 손가락으로 길을 따라가 봐. 어느 곳에서 방향을 바꿀까?'];
+      document.querySelector('#rabbit-feedback').textContent=hints[rabbitRound];
       return;
     }
     rabbitChecked=true;

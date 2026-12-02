@@ -13,7 +13,7 @@
   <script src="festival.js" defer></script>
   <script src="rabbit.js" defer></script>
   <script src="practice-3d.js" defer></script>
-  <script src="shape-talk.js" defer></script>
+  <script src="challenges.js" defer></script>
   <script src="art-shop.js" defer></script>
   <script src="concepts.js" defer></script>
   <script src="treasure.js" defer></script>
@@ -32,13 +32,14 @@
       <div class="hero">
         <div class="hero-copy">
           <h1 id="home-title" tabindex="-1">쌓기나무<br><em>놀이터</em></h1>
-          <p>오늘 밤은 숲속 별빛 축제!<br>세 가지 놀이에서 축제 도장을 모아요.</p>
+          <p>오늘 밤은 숲속 별빛 축제!<br>네 가지 놀이에서 축제 도장을 모아요.</p>
         </div>
         <svg id="village" viewBox="0 0 540 320" role="img" aria-label="별빛 아래에서 쌓기나무 축제를 기다리는 토끼"></svg>
       </div>
       <nav class="choices" aria-label="활동 고르기">
         <a href="#practice" class="choice practice"><span class="activity-icon" data-scene="practice"></span><strong>토끼의 당근 계단</strong><span>연습하기 · 토끼를 당근까지 데려다줘요.</span></a>
         <a href="#quiz" class="choice quiz"><span class="activity-icon" data-scene="quiz"></span><strong>별빛 보물찾기</strong><span>퀴즈풀기 · 별빛 크레딧을 모아요.</span></a>
+        <a href="#copy" class="choice copy"><span class="activity-icon" data-scene="copy"></span><strong>보고 따라 쌓기</strong><span>예시를 돌려 보고 같은 모양을 만들어요.</span></a>
         <a href="#art" class="choice art"><span class="activity-icon" data-scene="art"></span><strong>축제 장난감 가게</strong><span>작품 만들기 · 도구로 장난감을 꾸며요.</span></a>
       </nav>
       <section class="passport" aria-labelledby="passport-title">
@@ -69,14 +70,10 @@
           <p id="concept-reading" aria-live="polite"></p>
         </div>
       </div>
-      <div class="concept-actions">
-        <button type="button" id="concept-next" class="primary">다음 개념 보기</button>
-        <a class="concept-play" id="concept-return" href="#home" hidden>놀이 고르기</a>
-      </div>
     </section>
     <section id="workshop" hidden aria-labelledby="activity-title">
       <div class="activity-heading">
-        <div><a class="back" href="#home">놀이 마당</a><h1 id="activity-title" tabindex="-1"></h1></div>
+        <h1 id="activity-title" tabindex="-1"></h1>
         <p id="instruction"></p>
       </div>
       <section id="quest-game" aria-label="별섬 탐험 지도" hidden>
@@ -88,11 +85,11 @@
           <canvas id="quest-map" width="460" height="142" aria-hidden="true"></canvas>
           <canvas id="quest-rabbit" width="19" height="23" aria-hidden="true"></canvas>
           <canvas id="quest-chest" width="18" height="16" aria-hidden="true"></canvas>
-          <button type="button" id="quest-pickup" aria-label="반짝이는 별 줍기" hidden><span aria-hidden="true">★</span></button>
+          <span id="quest-pickup" aria-hidden="true" hidden><span>★</span></span>
           <span id="quest-flying-star" aria-hidden="true">★</span>
         </div>
         <div class="quest-intro">
-          <div><h2>잠든 별섬을 깨워 줘!</h2><p>다섯 섬에 별이 숨어 있어요. 토끼와 함께 단서대로 블록을 쌓고 보물을 찾아요.</p></div>
+          <div><h2>잠든 별섬을 깨워 줘!</h2><p>다섯 섬에서 단서를 읽고 나무를 쌓아요. 새 문제를 힌트 없이 풀면 1크레딧을 받아요.</p></div>
           <button type="button" id="quest-start">탐험 시작</button>
         </div>
         <div id="quiz-wallet" hidden><b data-balance></b> <a href="#art">미술 도구 가게</a></div>
@@ -107,6 +104,10 @@
         <div id="rabbit-guide" hidden><p id="rabbit-prompt"></p><div id="rabbit-directions" role="group" aria-label="토끼가 갈 방향"><button type="button" data-hop="왼쪽">왼쪽</button><button type="button" data-hop="오른쪽">오른쪽</button><button type="button" data-hop="앞">앞</button><button type="button" data-hop="뒤">뒤</button></div><p id="rabbit-note" role="status"></p></div>
       </section>
       <div class="layout">
+        <figure id="model-preview" class="bench" hidden>
+          <figcaption class="bench-head"><h2>보고 만들 모양</h2></figcaption>
+          <svg id="model-board" viewBox="0 0 560 380" role="img" aria-label="따라 쌓을 예시"></svg>
+        </figure>
         <div class="bench">
           <div class="bench-head"><h2 id="board-title">쌓기판</h2><button type="button" id="art-spin" aria-pressed="false" hidden>작품 돌리기</button><span id="count"></span></div>
           <div id="art-options" hidden>
@@ -122,17 +123,17 @@
               <button type="button" data-camera="right">오른쪽</button><button type="button" data-camera="bottom">아래</button>
             </div>
           </div>
-          <div class="bench-foot"><span id="orientation"></span><span id="camera-name" hidden></span><button id="camera-reset" type="button" hidden>기본 시점</button><button id="view-toggle" type="button">위에서 보기</button></div>
+          <div class="bench-foot"><span id="orientation"></span><span id="camera-name" hidden></span><button id="camera-reset" type="button" hidden>기본 시점</button></div>
         </div>
         <aside class="tools">
-          <h2 id="palette-title">블록 고르기</h2>
-          <div id="palette" role="group" aria-labelledby="palette-title"></div>
+          <h2>쌓기 도구</h2>
           <div class="modes" id="modes" role="group" aria-label="쌓기 도구">
             <button data-mode="add" aria-pressed="true">쌓기</button>
             <button data-mode="remove" aria-pressed="false">빼기</button>
           </div>
+          <button type="button" id="wood-supply" class="art-tool" hidden>나무 끌어오기</button>
           <div id="quiz-actions" hidden>
-            <button class="primary" id="check">별 찾기</button><button id="hint">토끼 힌트</button>
+            <button class="primary" id="check">별 찾기</button><button id="hint">힌트 보기 · 이 문제 0크레딧</button>
             <button class="primary" id="next" hidden>다음 문제</button>
           </div>
           <p id="feedback" role="status" aria-live="polite"></p>
@@ -141,37 +142,14 @@
       </div>
       <section class="art-shop" id="art-shop" aria-labelledby="shop-title" hidden>
         <div class="shop-heading"><h2 id="shop-title">미술 도구 가게</h2><b data-balance></b></div>
-        <p>별빛 보물찾기에서 단서를 처음 맞힐 때마다 1크레딧을 받아요. 산 도구는 계속 쓸 수 있어요.</p>
+        <p>별빛 보물찾기에서 새 모양을 힌트 없이 맞히면 1크레딧을 받아요. 산 도구는 계속 쓸 수 있어요.</p>
         <div id="shop-items"></div>
         <div class="shop-foot"><a href="#quiz">별빛 보물찾기 가기</a></div>
         <p id="shop-status" role="status"></p>
       </section>
-      <div class="talk-entry"><button id="talk-open" type="button">짝에게 쌓는 법 알려주기</button><p id="reflect" class="reflect"></p></div>
+      <div class="talk-entry"><p id="reflect" class="reflect"></p></div>
     </section>
   </main>
-  <dialog id="talk" aria-labelledby="talk-title">
-    <div class="talk-body">
-      <h2 id="talk-title">짝이 내 모양을 따라 쌓게 해요</h2>
-      <p>그림에서 <b>가</b>를 먼저 짚어요. <b>나</b>가 어디에 있는지 친구에게 말해 보세요.</p>
-      <figure class="talk-figure">
-        <svg id="talk-picture" role="img" aria-label="내 모양에서 고른 가 블록과 나 블록"></svg>
-        <figcaption>판을 처음 놓은 방향이에요. ↙ 내 앞쪽 · ↘ 내 오른쪽</figcaption>
-      </figure>
-      <div class="talk-tools">
-        <button id="talk-zoom" aria-pressed="false" type="button">두 블록만 보기</button>
-        <button id="talk-swap" type="button">가·나 바꾸기</button>
-        <button id="talk-pair" type="button">다른 두 블록</button>
-      </div>
-      <fieldset><legend>“나 블록은 가 블록 바로 <strong id="talk-slot">___</strong>에 있어요.”</legend>
-        <div id="talk-words"></div>
-      </fieldset>
-      <p id="talk-feedback" role="status">내가 말한 위치에 맞는 낱말을 골라요.</p>
-      <div class="talk-actions">
-        <button id="talk-done" class="primary" type="button" disabled>내 말로 설명했어요</button>
-        <button id="talk-back" type="button">쌓기판으로</button>
-      </div>
-    </div>
-  </dialog>
   <dialog id="reward" aria-labelledby="reward-title">
     <div class="reward-body">
       <div id="reward-art"></div>

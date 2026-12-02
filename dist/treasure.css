@@ -15,7 +15,7 @@
 #quest-rabbit,#quest-chest { position:absolute; transform:translate(-50%,-100%); pointer-events:none; }
 #quest-rabbit { width:5%; height:auto; z-index:1; }
 #quest-chest { width:4.35%; left:93.91%; top:64.79%; }
-#quest-pickup { transform:translate(-50%,-65%); z-index:2; position:absolute; min-width:44px; min-height:44px; border:0; padding:0; background:none; }
+#quest-pickup { pointer-events:none; transform:translate(-50%,-65%); z-index:2; position:absolute; min-width:44px; min-height:44px; border:0; padding:0; background:none; }
 #quest-pickup span, #quest-flying-star { color:#ffdc6f; font-size:clamp(26px,4.8vw,48px); font-weight:900; line-height:1; text-shadow:-1px -1px #fff1a9,2px 2px #8b592e,0 0 9px #fff3a0; }
 #quest-pickup span { display:inline-block; }
 #quest-flying-star { position:absolute; top:0; left:0; margin:-.5em 0 0 -.5em; opacity:0; z-index:3; pointer-events:none; }

@@ -2,20 +2,14 @@
 const $ = selector => document.querySelector(selector);
 const size = 4, maxLayers = 3;
 const emptyBoard = () => Array.from({length:size*size}, () => []);
-const questions = [
-  {text:'맨 앞줄 왼쪽 끝에 한 개를 놓아요. 그 바로 뒤 칸에는 두 개를 쌓아요.', hint:'앞줄 왼쪽 끝에서 시작해요. 두 번째 탑은 그 뒤에 있어요.', answer:[[12,1],[8,2]]},
-  {text:'맨 앞줄 오른쪽 끝에 세 개를 쌓아요. 그 바로 뒤 칸에는 한 개를 놓아요.', hint:'앞줄 오른쪽 끝에 가장 높은 탑이 있어요.', answer:[[15,3],[11,1]]},
-  {text:'맨 앞줄 왼쪽 끝부터 오른쪽으로 한 개, 두 개, 한 개를 차례로 쌓아요.', hint:'앞줄의 세 칸을 써요. 가운데 탑이 가장 높아요.', answer:[[12,1],[13,2],[14,1]]},
-  {text:'맨 뒷줄 오른쪽 끝에 두 개를 쌓아요. 그 바로 왼쪽 칸과 바로 앞 칸에는 한 개씩 놓아요.', hint:'세 탑이 모서리에서 만나도록 만들어요.', answer:[[3,2],[2,1],[7,1]]},
-  {text:'맨 앞줄 왼쪽 끝에 한 개를 놓아요. 한 칸 뒤로, 한 칸 오른쪽으로 가서 두 개를 쌓아요. 거기서 다시 한 칸 뒤로, 한 칸 오른쪽으로 가서 세 개를 쌓아요.', hint:'위에서 보면 세 탑이 비스듬히 이어져요.', answer:[[12,1],[9,2],[6,3]]}
-];
 const lessons = {
   practice:{title:'토끼의 당근 계단', instruction:'격자를 톡 눌러 세 층까지 쌓아요. 판을 꾹 누른 채 끌면 빙글빙글 돌아가요.', reflect:'마지막에는 토끼가 당근을 찾도록 1층부터 가는 길을 말해 줘요.'},
-  quiz:{title:'별빛 보물찾기', instruction:'단서대로 쌓고 판을 돌려 살펴봐요. 단서를 처음 맞히면 미술 도구를 살 별빛 크레딧을 받아요.', reflect:'별이 숨은 곳을 찾기 어려우면 ‘토끼 힌트’를 눌러요.'},
-  art:{title:'축제 장난감 가게', instruction:'색을 고르고 빈 곳을 톡 눌러요. 윗면을 누르면 위에, 옆면을 누르면 그 옆에 붙어요. 꾹 누른 채 끌면 옮겨요.', reflect:'블록의 위치를 넣어 친구에게 내 장난감을 소개해요.'}
+  copy:{title:'보고 따라 쌓기', instruction:'예시를 보고 내 판에 같은 모양을 만들어요.', reflect:'가장 높은 탑은 어느 쪽에 있나요?'},
+  quiz:{title:'별빛 보물찾기', instruction:'단서대로 쌓고 판을 돌려 살펴봐요. 새 모양을 힌트 없이 맞히면 1크레딧을 받아요.', reflect:'힌트를 쓴 문제에서도 별은 모을 수 있어요.'},
+  art:{title:'축제 장난감 가게', instruction:'‘쌓기’를 고르고 빈 곳을 톡 눌러요. 윗면을 누르면 위에, 옆면을 누르면 그 옆에 붙어요. 꾹 누른 채 끌면 옮겨요.', reflect:'블록의 위치를 넣어 친구에게 내 장난감을 소개해요.'}
 };
 const state = Object.fromEntries(Object.keys(lessons).map(key => [key,{
-  color:'wood', mode:'add', stacks:emptyBoard(), history:[], message:''
+  mode:'add', stacks:emptyBoard(), history:[], message:''
 }]));
 let active = 'home', questionIndex = 0, solved = false;
 function currentState() { return state[active]; }
@@ -29,23 +23,6 @@ function saveUndo() {
   s.history.push(JSON.stringify(items));
   if (s.history.length > 80) s.history.shift();
 }
-function chooseColor(color) {
-  currentState().color = color;
-  for (const button of $('#palette').children) button.setAttribute('aria-pressed', button.dataset.color === color);
-}
-function buildPalette() {
-  const tray = $('#palette');
-  for (const [color,paint] of Object.entries(paints)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.color = color;
-    button.className = 'block-option';
-    button.append(icon([color]),document.createTextNode(paint.name));
-    button.addEventListener('click',() => chooseColor(color));
-    button.addEventListener('pointerdown', event => beginDrag(event,color));
-    tray.append(button);
-  }
-}
 function positionName(index) {
   return ['맨 뒷줄','뒤에서 두 번째 줄','앞에서 두 번째 줄','맨 앞줄'][Math.floor(index/size)]+' '+
     ['왼쪽 끝','왼쪽에서 두 번째 칸','오른쪽에서 두 번째 칸','오른쪽 끝'][index%size];
@@ -58,8 +35,9 @@ function changeStack(index, fromKeyboard = false) {
   if (s.mode === 'remove' && !stack.length) { tell('여기는 빈 칸이에요. 블록이 있는 칸을 눌러 보세요.'); return; }
   if(active==='practice' && !practiceDelivered) resetRabbitAnswer();
   if (active==='quiz') questHintCell=null;
+  if (active==='copy') modelMatched=false;
   saveUndo();
-  if (s.mode === 'add') stack.push(s.color);
+  if (s.mode === 'add') stack.push('wood');
   else stack.pop();
   tell(positionName(index)+'에 남은 블록은 '+stack.length+'개예요.');
   updateBoard();
@@ -110,12 +88,14 @@ function showQuestion() {
   $('#next').hidden = !solved;
   $('#check').hidden = solved;
   $('#hint').hidden = solved;
+  $('#hint').textContent=usedQuestHint?'힌트 다시 보기 · 0크레딧':'힌트 보기 · 이 문제 0크레딧';
   const final = questionIndex === questions.length-1;
   $('#next').textContent = final ? (chestOpened ? '다시 탐험하기' : '별 담고 상자 열기') : '별 담고 다음 섬으로';
   renderMission();
 }
 function reopenQuestion() {
   if(active==='practice' && !practiceDelivered)resetRabbitAnswer();
+  if (active==='copy')modelMatched=false;
   if (active !== 'quiz') return;
   solved = false; questHintCell=null; chestOpened=false;showQuestion();
 }
@@ -130,15 +110,14 @@ $('#check').addEventListener('click',() => {
   const mismatched = state.quiz.stacks.findIndex((stack,i) => stack.length !== target[i]);
   solved = mismatched < 0;
   if (solved) {
-    const earned = claimClue(questionIndex);
-    const prize = earned ? '별빛 크레딧 1개를 받았어요! ' : '이미 별빛 크레딧을 받은 단서예요. ';
+    const earned = !usedQuestHint && claimClue(questions[questionIndex].key);
+    const prize = usedQuestHint?'힌트와 함께 별을 찾았어요. 이번 문제는 0크레딧이에요. ':earned?'별빛 크레딧 1개를 받았어요! ':'이미 크레딧을 받은 모양이에요. ';
     questHintCell=null;
-    tell(prize+'별을 눌러 보물상자에 담아 주세요.');
+    tell(prize+'별을 상자에 담아 주세요.');
     questChime('found');
   } else {
-    questHintCell=mismatched;
-    const tooTall = state.quiz.stacks[mismatched].length > target[mismatched];
-    tell(positionName(mismatched)+'에서 블록을 '+(tooTall ? '조금 빼 보세요.' : '조금 더 쌓아 보세요.'));
+    questHintCell=null;
+    tell('한 번 더 살펴봐요. 놓은 자리와 층수가 단서와 같나요?');
   }
   revealQuizCell();showQuestion();
   if (solved) $('#next').focus({preventScroll:true});
@@ -152,6 +131,7 @@ $('#hint').addEventListener('click', () => {
   if (active!=='quiz' || solved || !questStarted) return;
   const target=clueHeights();
   questHintCell=state.quiz.stacks.findIndex((stack,i)=>stack.length!==target[i]);
+  usedQuestHint=true;showQuestion();
   tell(questHintCell<0 ? '단서와 꼭 맞아요. 별 찾기를 눌러요!' : questions[questionIndex].hint+' 테두리가 빛나는 칸을 살펴봐요.');
   revealQuizCell();
 });
@@ -159,22 +139,25 @@ $('#next').addEventListener('click', () => {
   if (!solved || active!=='quiz' || !questStarted) return;
   if (!chestOpened) flyQuestStar();
   if (questionIndex === questions.length-1 && !chestOpened) {
-    openShapeTalk('quiz', () => { chestOpened=true;questChime('win');showQuestion();showReward('quiz'); });
+    chestOpened=true;questChime('win');showQuestion();showReward('quiz');
     return;
   }
-  questionIndex = (questionIndex+1)%questions.length;
-  chestOpened = false;questHintCell=null;
-  Object.assign(state.quiz,{stacks:emptyBoard(),history:[],mode:'add'});
-  solved = false;showQuestion();tell('토끼와 함께 새 단서를 읽어 봐요.');updateBoard();
+  if(chestOpened)resetQuest(true);
+  else {
+    questionIndex++;solved=false;usedQuestHint=false;questHintCell=null;
+    Object.assign(state.quiz,{stacks:emptyBoard(),history:[],mode:'add'});
+  }
+  showQuestion();tell('토끼와 함께 새 단서를 읽어 봐요.');updateBoard();
   focusQuestMap();
 });
 $('#modes').addEventListener('click',event => {
   if (!event.target.dataset.mode) return;
+  if(active==='art'){cancelDrag();if(artSpinning)setArtSpinning(false);}
   currentState().mode = event.target.dataset.mode;
-  tell(currentState().mode === 'add' ? '칸을 누르면 한 개씩 쌓여요.' : '칸을 누르면 맨 위 블록이 빠져요.');
+  if(active==='art')tell(toolInstruction());
+  else tell(currentState().mode === 'add' ? '칸을 누르면 한 개씩 쌓여요.' : '칸을 누르면 맨 위 블록이 빠져요.');
   updateBoard();
 });
-$('#view-toggle').addEventListener('click',() => setBoardCamera(camera.preset==='top' ? 'home' : 'top'));
 $('#clear').addEventListener('click',() => {
   if (active==='art') cancelDrag();
   saveUndo();
@@ -196,23 +179,16 @@ $('#undo').addEventListener('click',() => {
 });
 function route(moveFocus) {
   endConceptDrag();endOrbit();
-  if ($('#talk').open) $('#talk').close();
   if ($('#reward').open) $('#reward').close();
   cancelDrag();
   artSpinning=false;
   const previousRoute=active;
   const name = location.hash.slice(1) || 'concepts';
   const concepts = name==='concepts';
-  if (concepts && Object.hasOwn(lessons,active)) {
-    $('#concept-return').href='#'+active;
-    $('#concept-return').textContent=lessons[active].title+' 이어 하기';
-  } else if (concepts && active==='home') {
-    $('#concept-return').href='#home';
-    $('#concept-return').textContent='놀이 고르기';
-  }
   active = concepts || Object.hasOwn(lessons,name) ? name : 'home';
   const home = active === 'home';
   $('#quest-game').hidden=active!=='quiz';
+  $('#workshop').dataset.activity=active;
   $('#workshop').dataset.quest=active==='quiz' ? (questStarted ? 'play' : 'intro') : '';
   $('#home').hidden = !home; $('#workshop').hidden = home || concepts; $('#concepts').hidden=!concepts;
   $('#play-tab').setAttribute('aria-current',concepts ? 'false' : 'page');
@@ -225,16 +201,17 @@ function route(moveFocus) {
       Object.assign(state.practice,{stacks:emptyBoard(),history:[],mode:'add',message:''});
       Object.assign(boardCameras.practice,cameraPresets.home,{preset:'home'});
     }
-    $('#talk-open').hidden=active==='practice';
+    if(active==='quiz' && (!questions.length || previousRoute==='home'))resetQuest(false);
     camera = boardCameras[active];
     const art = active === 'art', quiz = active === 'quiz';
     $('#activity-title').textContent = lessons[active].title;
     $('#instruction').textContent = lessons[active].instruction;
     $('#reflect').textContent = lessons[active].reflect;
-    $('#board-title').textContent = art ? '내 작품' : quiz ? '탐험 쌓기판' : '쌓기판';
+    $('#board-title').textContent = art ? '내 작품' : quiz ? '탐험 쌓기판' : active==='copy'?'내가 쌓는 모양':'쌓기판';
     $('#quiz-actions').hidden = !quiz;
     $('#mission-icon').replaceChildren(festivalIcon(active));
-    $('#modes').hidden = art; $('#view-toggle').hidden = !quiz;
+    $('#wood-supply').hidden=!art;
+    $('#model-preview').hidden=active!=='copy';
     $('#art-shop').hidden = !art;
     $('#art-spin').hidden = !art;
     $('#quiz-wallet').hidden = !quiz;
@@ -244,11 +221,6 @@ function route(moveFocus) {
       artBoard.setAttribute('tabindex','0');
       artBoard.setAttribute('aria-label','작업판. 방향키로 위치를 고르고 엔터로 나무를 붙여요.');
     } else { artBoard.removeAttribute('tabindex'); artBoard.removeAttribute('aria-label'); }
-    for (const el of $('#palette').children) {
-      el.hidden=!art && !['wood','red','yellow'].includes(el.dataset.color);
-      el.classList.toggle('art-tool',art);
-    }
-    chooseColor(currentState().color);
     if (quiz) showQuestion();
     $('#feedback').textContent = currentState().message;
     updateBoard();
@@ -258,6 +230,15 @@ function route(moveFocus) {
     window.scrollTo(0,0);
   }
 }
-buildPalette();
+const supply=$('#wood-supply');
+supply.prepend(icon(['wood']));
+supply.addEventListener('pointerdown',e=>{
+  if(artSpinning)setArtSpinning(false);
+  state.art.mode='add';updateBoard();beginDrag(e,'wood');
+});
+supply.addEventListener('click',()=>{
+  if(artSpinning)setArtSpinning(false);
+  state.art.mode='add';tell('빈 곳이나 나무의 면을 눌러 붙여요.');updateBoard();
+});
 window.addEventListener('hashchange',() => route(true));
 route(false);

@@ -1,6 +1,6 @@
 'use strict';
 
-const festivalNames = {practice:'당근 계단', quiz:'별빛 보물', art:'장난감 가게'};
+const festivalNames = {practice:'당근 계단', quiz:'별빛 보물', copy:'따라 쌓기', art:'장난감 가게'};
 const stickerKey = 'block-festival-stamps-v1';
 let earnedStamps = new Set();
 try {
@@ -9,10 +9,10 @@ try {
 } catch { /* The current visit still has a stamp book when storage is unavailable. */ }
 
 const orders = [
-  {name:'반짝 등대', request:'블록을 위로 붙여 두 층 이상의 등대를 만들어 줘!', theme:'stack', talk:'등대 꼭대기에 어떤 색 블록이 있나요?'},
-  {name:'별빛 기차', request:'블록 두 개를 옆면끼리 붙여 기차를 만들어 줘!', theme:'side', talk:'기관차 옆에 어떤 색 객차가 있나요?'},
-  {name:'알록달록 로봇', request:'서로 다른 색 블록 두 개를 붙여 로봇을 만들어 줘!', theme:'color', talk:'어떤 블록이 다른 색 블록의 위나 옆에 있나요?'},
-  {name:'토끼 전망대', request:'블록 위에 블록을 하나 더 붙여 전망대를 만들어 줘!', theme:'stack', talk:'토끼가 올라갈 자리는 어느 블록 위인가요?'}
+  {name:'반짝 등대',request:'나무 세 개를 위로 이어 세 층 등대를 만들어 줘!',theme:'tall',talk:'꼭대기는 바닥에서 몇 층인가요?'},
+  {name:'별빛 기차',request:'나무 두 개를 옆면끼리 붙여 기차를 만들어 줘!',theme:'side',talk:'기관차와 객차는 어느 쪽으로 이어지나요?'},
+  {name:'팔 벌린 로봇',request:'나무 하나를 가운데 놓고, 그 양옆에 팔을 붙여 줘!',theme:'arms',talk:'가운데 나무의 어느 쪽에 팔이 있나요?'},
+  {name:'토끼 전망대',request:'나무 위에 하나 더 붙여 두 층 전망대를 만들어 줘!',theme:'stack',talk:'토끼가 올라갈 자리는 어디인가요?'}
 ];
 let orderIndex = -1;
 let orderDeck = [];
@@ -20,6 +20,7 @@ let practiceDelivered = false, chestOpened = false;
 
 const glyphs = {
   practice: '<g stroke="#553e4f" stroke-width="2.4" stroke-linejoin="round"><path d="M20 34C12 17 13 5 18 5s10 14 11 25" fill="#fff6de"/><path d="M31 28C30 12 36 3 40 6s2 19-2 27" fill="#fff6de"/><path d="M14 50c-4-18 2-26 16-26s23 13 18 25c-5 12-32 11-34 1Z" fill="#fff6de"/></g><g fill="#493644"><circle cx="24" cy="39" r="2.2"/><circle cx="37" cy="39" r="2.2"/><path d="m28 43 5 0-2.5 3Z"/></g><g fill="#f9ab97"><ellipse cx="20" cy="44" rx="3.6" ry="2"/><ellipse cx="41" cy="44" rx="3.6" ry="2"/></g>',
+  copy:'<g stroke="#527469" stroke-width="2.5" stroke-linejoin="round"><path d="m7 35 14-8 15 8-14 9Z" fill="#f0d1a0"/><path d="m7 35 15 9v13L7 49Z" fill="#c59365"/><path d="m22 44 14-9v14l-14 8Z" fill="#ad815b"/><path d="m28 20 14-8 15 8-15 9Z" fill="#f0d1a0"/><path d="m28 20 14 9v27l-14-8Z" fill="#c59365"/><path d="m42 29 15-9v28l-15 8Z" fill="#ad815b"/><path d="m29 34 13 8 14-8" fill="none"/></g>',
   carrot:'<g stroke-linecap="round" stroke-linejoin="round"><path d="m42 21 8-13m-7 14 13-6m-15 4 1-12" stroke="#397851" stroke-width="5"/><path d="M42 20c-10-7-27 24-30 34 12-4 42-23 30-34Z" fill="#ff9949" stroke="#a65134" stroke-width="2.5"/><path d="m27 30 5 4m0-12 4 4m-16 15 4 3" stroke="#bb5e35" stroke-width="2.5"/></g>',
   quiz:'<path d="m32 5 8 17 18 3-13 13 3 19-16-9-16 9 3-19L6 25l18-3Z" fill="#ffdc69" stroke="#9e662f" stroke-width="2.8" stroke-linejoin="round"/><circle cx="26" cy="32" r="2" fill="#5b424a"/><circle cx="38" cy="32" r="2" fill="#5b424a"/><path d="M28 38q4 4 8 0" fill="none" stroke="#5b424a" stroke-width="2.5" stroke-linecap="round"/>',
   art:'<g stroke="#58434d" stroke-width="2.3" stroke-linejoin="round"><path d="m10 27 22-18 22 18v27H10Z" fill="#ffc873"/><path d="M6 29 32 7l26 22Z" fill="#df786e"/><path d="m22 29 10-22 10 22" fill="#fff2ce"/><path d="M23 55V33h18v22" fill="#634758"/><path d="m23 33 7 1-7 14Zm18 0-7 1 7 14Z" fill="#e88170"/></g><path d="M32 8V1l12 3-12 4" fill="#7564aa"/>',
@@ -57,7 +58,7 @@ function renderPassport() {
     item.append(festivalIcon(key),document.createTextNode(name));
     list.append(item);
   }
-  document.querySelector('#stamp-count').textContent = earnedStamps.size === 3 ? '도장 3개 완성! 별빛 축제가 열렸어요.' : '모은 도장 '+earnedStamps.size+' / 3';
+  document.querySelector('#stamp-count').textContent = earnedStamps.size === 4 ? '도장 4개 완성! 별빛 축제가 열렸어요.' : '모은 도장 '+earnedStamps.size+' / 4';
 }
 function drawOrder() {
   if (!orderDeck.length) {
@@ -75,13 +76,15 @@ function drawOrder() {
 function orderFits() {
   if (orderIndex < 0) return false;
   const theme = orders[orderIndex].theme;
-  return artBlocks.some((a,i) => artBlocks.slice(i+1).some(b => {
-    const relation = neighborLocation(a,b);
-    const above = relation==='above' || relation==='below';
-    const beside = Boolean(relation) && !above;
-    if (theme==='color') return a.color!==b.color && (above||beside);
-    return theme==='stack' ? above : beside;
-  }));
+  function at(a,dx,dy,dz){
+    return artBlocks.some(b=>b.col===a.col+dx && b.row===a.row+dy && b.level===a.level+dz);
+  }
+  return artBlocks.some(a=>{
+    if(theme==='tall')return at(a,0,0,1) && at(a,0,0,2);
+    if(theme==='stack')return at(a,0,0,1);
+    if(theme==='arms')return (at(a,1,0,0) && at(a,-1,0,0)) || (at(a,0,1,0) && at(a,0,-1,0));
+    return at(a,1,0,0) || at(a,0,1,0);
+  });
 }
 function renderMission() {
   const panel = document.querySelector('.mission');
@@ -95,8 +98,10 @@ function renderMission() {
   document.querySelector('#rabbit-feedback').hidden=active!=='practice';
   if (active==='practice') {
     renderRabbit(title,body,action);
+  } else if (active==='copy') {
+    renderCopy(title,body,action);
   } else if (active==='quiz') {
-    title.textContent = (questionIndex+1)+'번째 섬 · '+questIslands[questionIndex].name;
+    title.textContent = (questionIndex+1)+'단계 · '+levelNames[questionIndex];
     body.textContent = questions[questionIndex].text;
     renderQuest();
   } else {
@@ -121,6 +126,8 @@ function showReward(key) {
     const preview=svgNode('svg',{viewBox:artViewBox(),role:'img','aria-label':'내가 만든 '+orders[orderIndex].name});
     for (const piece of artBoard.children) if (piece.hasAttribute('data-art-id') || piece.hasAttribute('data-art-decoration')) preview.append(piece.cloneNode(true));
     art.append(preview);title=orders[orderIndex].name+' 전시회';speech=orders[orderIndex].talk+' 친구에게 소개해 보세요.';
+  } else if(key==='copy'){
+    art.append(festivalIcon('copy'));title='네 가지 모양 완성!';speech='놓인 자리와 층수를 살펴보고 예시와 똑같이 쌓았어요.';
   } else {
     art.append(festivalIcon(key==='practice'?'practice':'chest'));
     title=key==='practice'?'토끼가 당근을 받았어요!':'별빛 보물상자가 열렸어요!';
@@ -132,11 +139,12 @@ function showReward(key) {
 }
 document.querySelector('#mission-action').addEventListener('click',()=>{
   if (active==='practice') handleRabbitAction();
+  if (active==='copy') handleCopy();
   if (active==='art' && orderIndex>=0) {
-    if (orderFits()) openShapeTalk('art', () => {
+    if (orderFits()) {
       drawArt();showReward('art');
       if (artSpinning) drawBlockBoard();
-    });
+    }
     else {
       const reminder = '조금 더 만들어 볼까요? '+orders[orderIndex].request;
       document.querySelector('#mission-text').textContent = reminder;

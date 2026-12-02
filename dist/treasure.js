@@ -186,4 +186,3 @@ document.querySelector('#quest-start').addEventListener('click',()=>{
   if(active!=='quiz' || questStarted)return;
   questStarted=true;questChime('start');renderQuest();focusQuestMap();
 });
-document.querySelector('#quest-pickup').addEventListener('click',()=>document.querySelector('#next').click());

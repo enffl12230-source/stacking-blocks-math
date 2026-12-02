@@ -8,7 +8,7 @@ const cameraPresets = {
   left: {yaw:-Math.PI/2, pitch:0, label:'왼쪽에서 본 모양'},
   right: {yaw:Math.PI/2, pitch:0, label:'오른쪽에서 본 모양'}
 };
-const boardCameras = Object.fromEntries(['practice','quiz','art'].map(key=>[key,{...cameraPresets.home,preset:'home'}]));
+const boardCameras = Object.fromEntries(['practice','quiz','copy','art'].map(key=>[key,{...cameraPresets.home,preset:'home'}]));
 let camera = boardCameras.practice;
 let artSpinning = false;
 const cubeFaces = [
@@ -39,8 +39,8 @@ function surface(points, attrs) {
 function floorCorners(x,z) {
   return [[x,0,z],[x+1,0,z],[x+1,0,z+1],[x,0,z+1]];
 }
-function occupied(x,y,z) {
-  return x>=0 && x<size && z>=0 && z<size && y>=0 && y<currentState().stacks[z*size+x].length;
+function occupied(stacks,x,y,z) {
+  return x>=0 && x<size && z>=0 && z<size && y>=0 && y<stacks[z*size+x].length;
 }
 function projectBlock(x,level,z,color,view,group,hidden) {
   const vertices=Array.from({length:8},(_,i)=>view.point(x+(i&1),level+((i>>2)&1),z+((i>>1)&1)));
@@ -61,9 +61,15 @@ function projectBlock(x,level,z,color,view,group,hidden) {
 function drawBlockBoard() {
   artBoard.setAttribute('viewBox','0 0 560 380');
   if (active==='art') { drawArtOrbit(); return; }
+  drawGrid(artBoard,currentState().stacks,true);
+  if(active==='copy')drawGrid(document.querySelector('#model-board'),copyModel(),false);
+  updateViewControls();
+}
+function drawGrid(svg,stacks,interactive){
   const view=sceneProjection(camera,[0,1.35,0],54,280,190);
+  const groupFor=(index,focusable)=>interactive ? cellGroup(index,focusable) : svgNode('g');
   const fragment=document.createDocumentFragment(), blocks=[];
-  const practice=active==='practice';
+  const practice=interactive && active==='practice';
   const path=practice ? rabbitPath() : [];
   const above=view.eye[1]>.04;
   const project=points=>points.map(p=>view.point(...p));
@@ -72,25 +78,20 @@ function drawBlockBoard() {
     const shadow=boardCorners.map(([x,,z])=>view.point(x+.07,-.16,z+.07));
     fragment.append(surface(shadow,{fill:'#bcc7cc','pointer-events':'none'}));
   }
-  for (const [index,stack] of currentState().stacks.entries()) {
+  for (const [index,stack] of stacks.entries()) {
     const x=index%size-2,z=Math.floor(index/size)-2;
-    const tile=cellGroup(index,!stack.length);
+    const tile=groupFor(index,!stack.length);
     tile.append(surface(project(floorCorners(x,z)),{fill:above ? ((x+z)%2 ? '#faf9ee' : '#e4eadf') : 'none',
       stroke:above?'#a3b4a8':'#cbd6df','stroke-width':above?1.4:.75,'pointer-events':'all'}));
     fragment.append(tile);
     for (const [level,color] of stack.entries()) {
-      blocks.push({depth:view.depth(x+.5,level+.5,z+.5),group:projectBlock(x,level,z,color,view,cellGroup(index,level===stack.length-1),
-        (dx,dy,dz)=>occupied(index%size+dx,level+dy,Math.floor(index/size)+dz))});
+      blocks.push({depth:view.depth(x+.5,level+.5,z+.5),group:projectBlock(x,level,z,color,view,groupFor(index,level===stack.length-1),
+        (dx,dy,dz)=>occupied(stacks,index%size+dx,level+dy,Math.floor(index/size)+dz))});
     }
   }
   for (const block of blocks.sort((a,b)=>a.depth-b.depth)) fragment.append(block.group);
   // Game guides are billboards. Hide them in face views to expose the actual silhouette.
-  if (practice && above && camera.preset!=='top') {
-    if (!rabbitChecked) {
-      const start=path[0], x=start%size-2,z=Math.floor(start/size)-2;
-      const rim=floorCorners(x,z).map(([u,,v])=>view.point(u,state.practice.stacks[start].length,v));
-      fragment.append(surface(rim,{class:'target-cell'}));
-    }
+  if (practice && rabbitChecked && above && camera.preset!=='top') {
     const hop=rabbitChecked && rabbitRound===2 ? rabbitLeg : 0;
     const at=path[hop], x=at%size-1.5,z=Math.floor(at/size)-1.5;
     const [rabbitX,rabbitY]=view.point(x,state.practice.stacks[at].length,z);
@@ -108,7 +109,7 @@ function drawBlockBoard() {
     }
   }
   if (!practice && camera.preset==='top') {
-    currentState().stacks.forEach((stack,index)=>{
+    stacks.forEach((stack,index)=>{
       if (!stack.length) return;
       const [x,y]=view.point(index%size-1.5,stack.length,Math.floor(index/size)-1.5);
       fragment.append(boardLabel(x,y+5,stack.length+'층'));
@@ -120,8 +121,7 @@ function drawBlockBoard() {
       fragment.append(boardLabel(px,py+5,name));
     }
   }
-  artBoard.replaceChildren(fragment);
-  updateViewControls();
+  svg.replaceChildren(fragment);
 }
 function updateViewControls() {
   const orbiting=active!=='art' || artSpinning;
@@ -129,7 +129,6 @@ function updateViewControls() {
   artBoard.parentElement.classList.toggle('practice-stage',orbiting);
   document.querySelector('#art-spin').textContent=artSpinning ? '다시 꾸미기' : '작품 돌리기';
   document.querySelector('#art-spin').setAttribute('aria-pressed',String(artSpinning));
-  document.querySelector('#view-toggle').textContent=camera.preset==='top' ? '입체로 보기' : '위에서 보기';
   document.querySelector('#camera-name').textContent=camera.label;
   for (const button of document.querySelectorAll('[data-camera]')) button.setAttribute('aria-pressed',String(button.dataset.camera===camera.preset));
 }
@@ -169,41 +168,45 @@ document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListen
 document.querySelector('#camera-reset').addEventListener('click',()=>setBoardCamera('home'));
 function endOrbit() {
   if (!orbit) return;
-  const id=orbit.id;
+  const {id,surface}=orbit;
   orbit=null;
-  artBoard.classList.remove('orbiting');
-  if (artBoard.hasPointerCapture(id)) artBoard.releasePointerCapture(id);
+  surface.classList.remove('orbiting');
+  if(surface.hasPointerCapture(id))surface.releasePointerCapture(id);
 }
-artBoard.addEventListener('pointerdown',event=>{
-  if ((active!=='practice' && active!=='quiz' && !(active==='art' && artSpinning)) || !event.isPrimary || event.button!==0) return;
+function beginOrbit(event){
+  if ((active!=='practice' && active!=='quiz' && active!=='copy' && !(active==='art' && artSpinning)) || !event.isPrimary || event.button!==0) return;
   endOrbit();
-  const cell=event.target.closest('[data-cell]');
-  orbit={id:event.pointerId,x:event.clientX,y:event.clientY,yaw:camera.yaw,pitch:camera.pitch,
+  const surface=event.currentTarget,cell=event.target.closest('[data-cell]');
+  orbit={id:event.pointerId,surface,x:event.clientX,y:event.clientY,yaw:camera.yaw,pitch:camera.pitch,
     index:cell ? Number(cell.dataset.cell) : null, moved:false};
-  artBoard.setPointerCapture(event.pointerId);
-});
+  surface.setPointerCapture(event.pointerId);
+}
 function moveOrbit(event) {
   if (!orbit || orbit.id!==event.pointerId) return;
   const dx=event.clientX-orbit.x,dy=event.clientY-orbit.y;
   if (!orbit.moved && Math.hypot(dx,dy)<6) return;
   orbit.moved=true;
-  const turn=2*Math.PI/Math.max(240,artBoard.clientWidth);
+  const turn=2*Math.PI/Math.max(240,orbit.surface.clientWidth);
   camera.yaw=(orbit.yaw-dx*turn)%(2*Math.PI);
   const pitch=orbit.pitch+dy*turn;
   camera.pitch=active==='practice' ? Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch)) : pitch%(2*Math.PI);
   camera.preset='free';camera.label='자유 회전';
-  artBoard.classList.add('orbiting');
+  orbit.surface.classList.add('orbiting');
   drawBlockBoard();
 }
-artBoard.addEventListener('pointermove',moveOrbit);
-artBoard.addEventListener('pointerup',event=>{
+function finishOrbit(event){
   if (!orbit || orbit.id!==event.pointerId) return;
   moveOrbit(event);
   const tapped=orbit.moved ? null : orbit.index;
   endOrbit();
   if (active!=='art' && tapped!==null) changeStack(tapped);
-});
-for (const name of ['pointercancel','lostpointercapture']) artBoard.addEventListener(name,event=>{
-  if (orbit?.id===event.pointerId) endOrbit();
-});
+}
+for(const surface of [artBoard,document.querySelector('#model-board')]){
+  surface.addEventListener('pointerdown',beginOrbit);
+  surface.addEventListener('pointermove',moveOrbit);
+  surface.addEventListener('pointerup',finishOrbit);
+  for(const name of ['pointercancel','lostpointercapture'])surface.addEventListener(name,event=>{
+    if(orbit?.id===event.pointerId)endOrbit();
+  });
+}
 window.addEventListener('blur',endOrbit);

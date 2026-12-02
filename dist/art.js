@@ -87,7 +87,7 @@ function drawArt(ghost = null) {
   artBoard.setAttribute('viewBox',artViewBox());
   const moving=drag?.picked && drag.moved && ghost;
   const pieces=moving ? withoutMovingBlock(drag.piece) : [...artBlocks];
-  if (ghost) pieces.push({...ghost, ghost:true, color:drag ? drag.color : currentState().color});
+  if (ghost) pieces.push({...ghost, ghost:true, color:drag ? drag.color : 'wood'});
   pieces.sort(artDepthOrder);
   const fragment = document.createDocumentFragment();
   for (const piece of pieces) {
@@ -131,12 +131,11 @@ function beginDrag(event, sourceColor) {
   if (!p) return;
   const piece = sourceColor ? null : artBlocks.find(b => b.id === Number(event.target.closest('[data-art-id]')?.dataset.artId));
   const capture = sourceColor ? event.currentTarget : artBoard;
-  if (sourceColor) chooseColor(sourceColor);
   const center=piece ? artCenter(piece) : p;
-  drag = {pointer:event.pointerId, capture, piece, face:piece ? event.target.closest('[data-art-face]')?.dataset.artFace : null, color:sourceColor || piece?.color || currentState().color,
+  drag = {pointer:event.pointerId, capture, piece, face:piece ? event.target.closest('[data-art-face]')?.dataset.artFace : null, color:sourceColor || piece?.color || 'wood',
     source:!!sourceColor, picked:false, moved:false, startX:event.clientX, startY:event.clientY,
     offsetX:center.x-p.x, offsetY:center.y-p.y};
-  if (piece) {
+  if (piece && state.art.mode==='add') {
     const press=drag;
     drag.holdTimer=setTimeout(()=>{
       if (drag!==press || drag.moved) return;
@@ -157,6 +156,7 @@ function moveDrag(event) {
   if (!p || (!drag.moved && Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)<6)) return;
   drag.moved=true;
   clearTimeout(drag.holdTimer);
+  if(state.art.mode==='remove')return;
   if (drag.piece && event.pointerType==='mouse') drag.picked=true;
   if (!drag.source && !drag.picked) return;
   const remaining=withoutMovingBlock(drag.piece);
@@ -174,15 +174,24 @@ function placeArt(p,color,moving=null,tapped=null,face=null) {
   artBlocks.push(piece);
   tell((piece.level+1)+'층에 '+paints[color].name+' 블록을 '+(moving ? '옮겼어요.' : '놓았어요.'));
 }
+function removeArt(piece){
+  if(!piece){tell('빼고 싶은 나무를 눌러요.');return;}
+  saveUndo();
+  const remaining=withoutMovingBlock(piece);
+  artBlocks.splice(0,artBlocks.length,...remaining);
+  tell('나무 한 개를 뺐어요.');
+}
 function finishDrag(event) {
   if (!drag || event.pointerId !== drag.pointer) return;
   const p=localPoint(event);
   if (withinBoard(p)) {
-    if (drag.picked) {
+    if(state.art.mode==='remove'){
+      if(!drag.moved)removeArt(drag.piece);
+    } else if (drag.picked) {
       const movedAway=Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>=6;
       if (movedAway) placeArt(intendedPoint(p),drag.color,drag.piece);
     } else if (drag.source || !drag.moved) {
-      placeArt(p,currentState().color,null,drag.piece,drag.face);
+      placeArt(p,'wood',null,drag.piece,drag.face);
     }
   }
   cancelDrag();
@@ -203,10 +212,14 @@ artBoard.addEventListener('keydown', event => {
     const box=artBoard.viewBox.baseVal;
     keyboardPoint = {x:Math.max(box.x+artWidth,Math.min(box.x+box.width-artWidth,keyboardPoint.x+dx)),
       y:Math.max(box.y+32,Math.min(box.y+box.height-32,keyboardPoint.y+dy))};
-    drawArt(dropLocation(keyboardPoint));
+    if(state.art.mode==='remove'){
+      drawArt();const hit=artBlockAt(keyboardPoint);
+      if(hit)artBoard.querySelector('[data-art-id="'+hit.id+'"]').classList.add('picked-block');
+    } else drawArt(dropLocation(keyboardPoint));
   } else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault();
-    placeArt(keyboardPoint,currentState().color);
+    if(state.art.mode==='remove')removeArt(artBlockAt(keyboardPoint));
+    else placeArt(keyboardPoint,'wood');
     updateBoard();
   }
 });

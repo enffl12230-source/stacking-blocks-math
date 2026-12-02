@@ -20,17 +20,25 @@ function markWallet(flag) {
   try { localStorage.setItem(walletPrefix+flag,'1'); } catch { /* Keep the current game playable. */ }
 }
 function creditBalance() {
-  const earned=questions.filter((_,i)=>walletHas('clue/'+i)).length;
+  const earnedBoards=new Set([...memoryFlags].filter(flag=>flag.startsWith('puzzle/')));
+  try {
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);
+      if(key?.startsWith(walletPrefix+'puzzle/') && localStorage.getItem(key)==='1')earnedBoards.add(key.slice(walletPrefix.length));
+    }
+  } catch { /* Use awards held in memory. */ }
+  const earned=earnedBoards.size+questIslands.filter((_,i)=>walletHas('clue/'+i)).length;
   const spent=Object.entries(artTools).reduce((sum,[key,tool])=>sum+(ownsTool(key) ? tool.price : 0),0);
   return earned-spent;
 }
-function claimClue(index) {
-  if (walletHas('clue/'+index)) return false;
-  markWallet('clue/'+index);
+function claimClue(key) {
+  if (walletHas('puzzle/'+key)) return false;
+  markWallet('puzzle/'+key);
   refreshShop();
   return true;
 }
 function toolInstruction() {
+  if(state.art.mode==='remove')return '빼고 싶은 나무 한 개를 톡 눌러요.';
   return '윗면은 위로, 옆면은 옆으로 붙어요. 옮기려면 꾹 누르고 끌어요.';
 }
 function refreshShop() {

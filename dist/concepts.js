@@ -1,4 +1,5 @@
 'use strict';
+const locationWords={right:'오른쪽',left:'왼쪽',front:'앞',back:'뒤',above:'위',below:'아래'};
 
 const conceptTopics = {
   cube:{
@@ -13,7 +14,7 @@ const conceptTopics = {
   },
   position:{
     title:'‘나’는 ‘가’의 어디에 있나요?',
-    text:'빨간 ‘나’를 끌어 점에 놓아요. ‘가’의 어느 쪽에 놓았는지 말하고, 알맞은 낱말을 눌러요.',
+    text:'‘나’를 끌어 점에 놓아요. ‘가’의 어느 쪽에 놓았는지 말하고, 알맞은 낱말을 눌러요.',
     choices:[['above','위'],['below','아래'],['left','왼쪽'],['right','오른쪽'],['front','앞'],['back','뒤']]
   }
 };
@@ -39,11 +40,11 @@ function conceptExample(topic,choice) {
   } else if (topic==='layers') {
     const height=layerCount;
     blocks.push({pos:[1,0,0],color:'wood'});
-    for (let y=1;y<height;y++) blocks.push({pos:[1,y,0],color:y===1?'red':'yellow'});
+    for (let y=1;y<height;y++) blocks.push({pos:[1,y,0],color:'wood'});
     reading='왼쪽에는 한 개가 있어요. 오른쪽은 '+height+'층이에요.';
   } else {
     blocks[0].label='가';
-    blocks.push({pos:conceptOffsets[choice],color:'red',label:'나'});
+    blocks.push({pos:conceptOffsets[choice],color:'wood',label:'나'});
     if (!positionAnswer) reading='‘가’를 먼저 짚어요. ‘나’는 어느 쪽에 있나요?';
     else if (positionAnswer===choice) reading='맞아요! ‘나’는 ‘가’ 바로 '+locationWords[choice]+'에 있어요.';
     else reading='한 번 더 봐요. ‘가’에서 ‘나’로 손가락을 옮겨 보세요.';
@@ -69,14 +70,14 @@ function drawConceptPicture({blocks,preset,reading}) {
   }
   for (const block of ordered) {
     const group=projectBlock(...block.pos,block.color,view,svgNode('g'));
-    if (position) group.dataset.piece=block.color;
+    if (position) group.dataset.piece=block.label;
     scene.append(group);
   }
   for (const b of blocks.filter(b=>b.label)) {
     const [col,level,row]=b.pos;
     const flat=blocks.every(block=>block.pos[1]===level);
     const [x,y]=view.point(col+.5,level+(flat ? 1 : .5),row+.5);
-    const badge=svgNode('g',{'data-piece':b.color});
+    const badge=svgNode('g',{'data-piece':b.label});
     badge.append(svgNode('circle',{cx:x,cy:y,r:15,fill:b.label==='가'?'#214765':'#873b4a',stroke:'white','stroke-width':1.5}));
     const tag=svgNode('text',{x,y:y+5,fill:'white','font-size':15,'font-weight':800,'text-anchor':'middle'});
     tag.textContent=b.label;badge.append(tag);scene.append(badge);
@@ -84,19 +85,13 @@ function drawConceptPicture({blocks,preset,reading}) {
   if (conceptTopic==='position') scene.append(boardLabel(180,248,'↙ 내 앞쪽　　 ↘ 내 오른쪽'));
   picture.replaceChildren(scene);
   picture.dataset.topic=conceptTopic;
-  picture.setAttribute('aria-label',position ? '빨간 ‘나’는 나무색 ‘가’의 '+locationWords[conceptChoice.position]+'에 있어요.' : reading);
+  picture.setAttribute('aria-label',position ? '‘나’는 ‘가’의 '+locationWords[conceptChoice.position]+'에 있어요.' : reading);
 }
 function renderConcept() {
   const topic=conceptTopics[conceptTopic], choice=conceptChoice[conceptTopic];
   document.querySelector('#concept-heading').textContent=topic.title;
   document.querySelector('#concept-explanation').textContent=topic.text;
   for (const button of document.querySelectorAll('[data-topic]')) button.setAttribute('aria-pressed',String(button.dataset.topic===conceptTopic));
-  const nextTopic=document.querySelector('#concept-topics [aria-pressed="true"]').nextElementSibling;
-  const next=document.querySelector('#concept-next');
-  next.hidden=!nextTopic;
-  if (nextTopic) next.textContent='다음 개념 · '+nextTopic.textContent;
-  const returnLink=document.querySelector('#concept-return');
-  returnLink.hidden=Boolean(nextTopic) && returnLink.hash==='#home';
   const controls=document.querySelector('#concept-controls');
   if (controls.dataset.topic!==conceptTopic) {
     controls.dataset.topic=conceptTopic;
@@ -124,10 +119,6 @@ function renderConcept() {
 document.querySelector('#concept-topics').addEventListener('click',event=>{
   const button=event.target.closest('[data-topic]');
   if (button) {endConceptDrag();conceptTopic=button.dataset.topic;renderConcept();}
-});
-document.querySelector('#concept-next').addEventListener('click',()=>{
-  const nextTopic=document.querySelector('#concept-topics [aria-pressed="true"]').nextElementSibling;
-  if (nextTopic) { nextTopic.click();nextTopic.focus(); }
 });
 document.querySelector('#concept-controls').addEventListener('click',event=>{
   const button=event.target.closest('[data-example]');
@@ -184,7 +175,7 @@ function moveConceptBlock(event) {
   if (!conceptDrag.ghost && Math.hypot(dx,dy)<4) return null;
   if (!conceptDrag.ghost) {
     const ghost=svgNode('g',{'pointer-events':'none',opacity:.94});
-    for (const node of conceptPicture.querySelectorAll('[data-piece="red"]')) {
+    for (const node of conceptPicture.querySelectorAll('[data-piece="나"]')) {
       ghost.append(node.cloneNode(true));node.setAttribute('opacity','0');
     }
     conceptPicture.append(ghost);conceptDrag.ghost=ghost;
@@ -205,15 +196,15 @@ function moveConceptBlock(event) {
 }
 conceptPicture.addEventListener('pointerdown',event=>{
   if (conceptTopic!=='position' || !event.isPrimary || event.button!==0) return;
-  const red=event.target.closest('[data-piece="red"]');
+  const movable=event.target.closest('[data-piece="나"]');
   const slot=event.target.closest('[data-slot]')?.dataset.slot;
   const start=conceptPoint(event);
-  if ((!red && !slot) || !start) return;
+  if ((!movable && !slot) || !start) return;
   event.preventDefault();
   endConceptDrag();
   conceptDrag={id:event.pointerId,start,slot,origin:slots.find(s=>s.key===conceptChoice.position),ghost:null};
   conceptPicture.setPointerCapture(event.pointerId);
-  if (red) conceptPicture.classList.add('dragging');
+  if (movable) conceptPicture.classList.add('dragging');
 });
 conceptPicture.addEventListener('pointermove',moveConceptBlock);
 conceptPicture.addEventListener('pointerup',event=>{
