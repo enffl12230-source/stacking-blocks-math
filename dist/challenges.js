@@ -100,7 +100,8 @@ function handleCopy(){
   const target=copyModel(),built=state.copy.stacks;
   modelMatched=built.every((tower,i)=>tower.length===target[i].length);
   if(modelMatched){
-    tell('맞았어요! 쌓은 자리와 층수가 모두 같아요.');
+    const earned=claimPuzzleCredit('copy/'+challengeKey(models[modelIndex].answer));
+    tell(earned ? '맞았어요! 별빛 크레딧 1개를 받았어요.' : '맞았어요! 이 모양의 크레딧은 이미 받았어요.');
     updateBoard();
     if(modelIndex===models.length-1)showReward('copy');
   } else {

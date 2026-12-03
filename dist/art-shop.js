@@ -37,7 +37,7 @@ function creditBalance() {
   const spent=Object.entries(artTools).reduce((sum,[key,tool])=>sum+(ownsTool(key) ? tool.price : 0),0);
   return earned-spent;
 }
-function claimClue(key) {
+function claimPuzzleCredit(key) {
   if (walletHas('puzzle/'+key)) return false;
   markWallet('puzzle/'+key);
   refreshWallet();

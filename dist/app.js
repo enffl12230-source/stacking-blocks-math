@@ -4,7 +4,7 @@ const size = 4, maxLayers = 3;
 const emptyBoard = () => Array.from({length:size*size}, () => []);
 const lessons = {
   practice:{title:'토끼의 당근 계단', instruction:'격자를 톡 눌러 세 층까지 쌓아요. 판을 꾹 누른 채 끌면 빙글빙글 돌아가요.', reflect:'마지막에는 토끼가 당근을 찾도록 1층부터 가는 길을 말해 줘요.'},
-  copy:{title:'보고 따라 쌓기', instruction:'예시를 보고 내 판에 같은 모양을 만들어요.'},
+  copy:{title:'보고 따라 쌓기', instruction:'예시와 똑같이 쌓고 ‘두 모양 비교하기’를 눌러요. 모양마다 처음 맞히면 1크레딧을 받아요.'},
   quiz:{title:'별빛 보물찾기', instruction:'단서대로 쌓고 판을 돌려 살펴봐요. 새 모양을 힌트 없이 맞히면 1크레딧을 받아요.', reflect:'힌트를 쓴 문제에서도 별은 모을 수 있어요.'},
   art:{title:'축제 장난감 가게', instruction:'‘쌓기’를 고르고 빈 곳을 톡 눌러요. 윗면을 누르면 위에, 옆면을 누르면 그 옆에 붙어요. 꾹 누른 채 끌면 옮겨요.', reflect:'블록의 위치를 넣어 친구에게 내 장난감을 소개해요.'}
 };
@@ -116,7 +116,7 @@ $('#check').addEventListener('click',() => {
   const mismatched = state.quiz.stacks.findIndex((stack,i) => stack.length !== target[i]);
   solved = mismatched < 0;
   if (solved) {
-    const earned = !usedQuestHint && claimClue(questions[questionIndex].key);
+    const earned = !usedQuestHint && claimPuzzleCredit(questions[questionIndex].key);
     const prize = usedQuestHint?'힌트와 함께 별을 찾았어요. 이번 문제는 0크레딧이에요. ':earned?'별빛 크레딧 1개를 받았어요! ':'이미 크레딧을 받은 모양이에요. ';
     questHintCell=null;
     tell(prize+'별을 상자에 담아 주세요.');

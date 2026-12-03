@@ -94,7 +94,7 @@
           <div><h2>잠든 별섬을 깨워 줘!</h2><p>깃발 칸을 찾아요. 단서를 한 줄씩 읽고 나무를 놓으면 별을 찾을 수 있어요. 새 문제를 힌트 없이 풀면 1크레딧을 받아요.</p></div>
           <button type="button" id="quest-start">탐험 시작</button>
         </div>
-        <div id="quiz-wallet" hidden><b data-balance></b> <a href="#art">미술 도구 가게</a></div>
+        <div id="quiz-wallet" class="activity-wallet" hidden><b data-balance></b> <a href="#art">미술 도구 가게</a></div>
       </section>
       <section class="mission" aria-labelledby="mission-title">
         <span class="mission-icon" id="mission-icon" aria-hidden="true"></span>
@@ -107,7 +107,7 @@
       </section>
       <div class="layout">
         <figure id="model-preview" class="bench" hidden>
-          <figcaption class="bench-head"><h2>보고 만들 모양</h2></figcaption>
+          <figcaption class="bench-head"><h2>보고 만들 모양</h2><div class="activity-wallet"><b data-balance></b> <a href="#art">미술 도구 가게</a></div></figcaption>
           <svg id="model-board" viewBox="0 0 560 380" role="img" aria-label="따라 쌓을 예시"></svg>
         </figure>
         <div class="bench">
@@ -145,9 +145,9 @@
       </div>
       <section class="art-shop" id="art-shop" aria-labelledby="shop-title" hidden>
         <div class="shop-heading"><h2 id="shop-title">미술 도구 가게</h2><b data-balance></b></div>
-        <p>별빛 보물찾기에서 새 모양을 힌트 없이 맞히면 1크레딧을 받아요. 산 도구는 계속 쓸 수 있어요.</p>
+        <p>보고 따라 쌓기에서 예시를 처음 완성하면 1크레딧을 받아요. 별빛 보물찾기에서는 새 모양을 힌트 없이 맞히면 1크레딧을 받아요. 산 도구는 계속 쓸 수 있어요.</p>
         <div id="shop-items"></div>
-        <div class="shop-foot"><a href="#quiz">별빛 보물찾기 가기</a></div>
+        <div class="shop-foot"><a href="#quiz">별빛 보물찾기 가기</a><a href="#copy">보고 따라 쌓기 가기</a></div>
         <p id="shop-status" role="status"></p>
       </section>
       <div class="talk-entry"><p id="reflect" class="reflect"></p></div>

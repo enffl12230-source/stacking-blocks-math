@@ -117,7 +117,7 @@ function renderMission() {
 }
 function showReward(key) {
   document.querySelector('#reward').classList.toggle('quest-win',key==='quiz');
-  document.querySelector('#reward-shop').hidden=key!=='quiz';
+  document.querySelector('#reward-shop').hidden=key!=='quiz' && key!=='copy';
   earnedStamps.add(key);
   try { sessionStorage.setItem(stickerKey,JSON.stringify([...earnedStamps])); } catch {}
   renderPassport();
@@ -130,7 +130,7 @@ function showReward(key) {
     preview.querySelector('[data-art-bubble]')?.removeAttribute('tabindex');
     art.append(preview);title=orders[orderIndex].name+' 전시회';speech=orders[orderIndex].talk+' 친구에게 소개해 보세요.';
   } else if(key==='copy'){
-    art.append(festivalIcon('copy'));title='네 가지 모양 완성!';speech='놓인 자리와 층수를 살펴보고 예시와 똑같이 쌓았어요.';
+    art.append(festivalIcon('copy'));title='네 가지 모양 완성!';speech=state.copy.message;
   } else {
     art.append(festivalIcon(key==='practice'?'practice':'chest'));
     title=key==='practice'?'토끼가 당근을 받았어요!':'별빛 보물상자가 열렸어요!';

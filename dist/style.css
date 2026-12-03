@@ -194,10 +194,10 @@ dialog::backdrop { background:#20233c9e; }
   .mast { flex-wrap:wrap; gap:3px; padding:8px 0; }
   .main-tabs a { padding:8px; font-size:.95rem; }
 }
-#quiz-wallet, .shop-heading, .shop-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.activity-wallet, .shop-heading, .shop-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
 #quiz-wallet { margin-top:8px; }
 [data-balance] { display:inline-block; padding:3px 12px; border:1px solid #c9b481; border-radius:20px; background:#fff5ce; color:#694820; font-size:.95rem; }
-#quiz-wallet a, .shop-foot a { text-decoration:underline; text-underline-offset:.2em; }
+.activity-wallet a, .shop-foot a { text-decoration:underline; text-underline-offset:.2em; }
 .art-shop { margin-top:16px; padding:clamp(14px,3vw,24px); border-radius:20px; border:1px solid #dec8ad; background:#fff9ee; }
 .shop-heading { justify-content:space-between; }
 .shop-heading h2 { font-size:1.35rem; }
