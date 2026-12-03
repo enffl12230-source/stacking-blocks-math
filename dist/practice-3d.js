@@ -9,8 +9,6 @@ const cameraPresets = {
   right: {yaw:Math.PI/2, pitch:0, label:'오른쪽에서 본 모양'}
 };
 const boardCameras = Object.fromEntries(['practice','quiz','copy','art'].map(key=>[key,{...cameraPresets.home,preset:'home'}]));
-// Leave the center of the tile behind a two-block tower visible and tappable.
-const questHomeView={yaw:Math.PI/24,pitch:Math.PI*.44,label:'기본 보기'};
 let camera = boardCameras.practice;
 let artSpinning = false;
 const cubeFaces = [
@@ -69,7 +67,7 @@ function drawBlockBoard() {
 }
 function drawGrid(svg,stacks,interactive){
   const quiz=interactive && active==='quiz';
-  const view=quiz ? sceneProjection(camera,[0,1,0],60,280,190) : sceneProjection(camera,[0,1.35,0],54,280,190);
+  const view=sceneProjection(camera,[0,1.35,0],54,280,190);
   const groupFor=(index,focusable)=>interactive ? cellGroup(index,focusable) : svgNode('g');
   const fragment=document.createDocumentFragment(), blocks=[];
   const practice=interactive && active==='practice';
@@ -174,7 +172,7 @@ function setArtSpinning(value) {
 document.querySelector('#art-spin').addEventListener('click',()=>setArtSpinning(!artSpinning));
 function setBoardCamera(preset) {
   endOrbit();
-  Object.assign(camera,active==='quiz' && preset==='home' ? questHomeView : cameraPresets[preset],{preset});
+  Object.assign(camera,cameraPresets[preset],{preset});
   drawBlockBoard();
 }
 document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListener('click',()=>setBoardCamera(button.dataset.camera)));

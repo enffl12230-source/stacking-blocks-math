@@ -60,7 +60,7 @@ function newQuestSet(){
 }
 function resetQuestBoard(){
   Object.assign(state.quiz,{stacks:emptyBoard(),history:[],mode:'add',message:''});
-  Object.assign(boardCameras.quiz,questHomeView,{preset:'home'});
+  Object.assign(boardCameras.quiz,cameraPresets.home,{preset:'home'});
 }
 function resetQuest(started){
   newQuestSet();
