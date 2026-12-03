@@ -71,7 +71,7 @@ function drawGrid(svg,stacks,interactive){
   const groupFor=(index,focusable)=>interactive ? cellGroup(index,focusable) : svgNode('g');
   const fragment=document.createDocumentFragment(), blocks=[];
   const practice=interactive && active==='practice';
-  const start=quiz ? questions[questionIndex].start : -1;
+  const start=interactive ? flaggedCell() : -1;
   const path=practice ? rabbitPath() : [];
   const above=view.eye[1]>.04;
   const project=points=>points.map(p=>view.point(...p));
@@ -97,8 +97,8 @@ function drawGrid(svg,stacks,interactive){
   }
   for (const block of blocks.sort((a,b)=>a.depth-b.depth)) fragment.append(block.group);
   // Game guides are billboards. Hide them in face views to expose the actual silhouette.
-  if (practice && rabbitChecked && above && camera.preset!=='top') {
-    const hop=rabbitChecked && rabbitRound===2 ? rabbitLeg : 0;
+  if (practice && rabbitChecked && above) {
+    const hop=Number(rabbitHopped);
     const at=path[hop], x=at%size-1.5,z=Math.floor(at/size)-1.5;
     const [rabbitX,rabbitY]=view.point(x,state.practice.stacks[at].length,z);
     const rabbit=svgNode('g',{'pointer-events':'none'});
@@ -108,13 +108,13 @@ function drawGrid(svg,stacks,interactive){
       rabbit.animate([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'translate('+dx/2+'px,'+(dy/2-16)+'px)'},{transform:'translate(0,0)'}],{duration:360});
     }
     lastStepView={hop,x:rabbitX,y:rabbitY,yaw:camera.yaw,pitch:camera.pitch};
-    if (!practiceDelivered) {
+    if (rabbitRound===2 && !rabbitHopped) {
       const goal=path.at(-1);
-      const [px,py]=view.point(goal%size-1.35,path.length,Math.floor(goal/size)-1.5);
+      const [px,py]=view.point(goal%size-1.35,stacks[goal].length,Math.floor(goal/size)-1.5);
       fragment.append(mascot('carrot',px-12,py-22,27));
     }
   }
-  if (!practice && camera.preset==='top') {
+  if (camera.preset==='top') {
     stacks.forEach((stack,index)=>{
       if (!stack.length) return;
       const [x,y]=view.point(index%size-1.5,stack.length,Math.floor(index/size)-1.5);
@@ -123,7 +123,7 @@ function drawGrid(svg,stacks,interactive){
   }
   if (Math.abs(view.eye[1])>.12) {
     const directions=[[0,2.48,'내 앞'],[2.58,0,'오른쪽']];
-    if(quiz)directions.push([0,-2.48,'뒤'],[-2.58,0,'왼쪽']);
+    if(quiz || practice)directions.push([0,-2.48,'뒤'],[-2.58,0,'왼쪽']);
     for (const [x,z,name] of directions) {
       const [px,py]=view.point(x,0,z);
       fragment.append(boardLabel(px,py+5,name));

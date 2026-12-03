@@ -134,7 +134,7 @@ function showReward(key) {
   } else {
     art.append(festivalIcon(key==='practice'?'practice':'chest'));
     title=key==='practice'?'토끼가 당근을 받았어요!':'별빛 보물상자가 열렸어요!';
-    speech=key==='practice'?'네가 알려 준 길을 따라 세 층까지 올라왔어!':'별빛 도장을 찾았어요! 깃발 옆에 놓은 나무를 하나 짚어 봐요. 깃발의 어느 쪽에 있나요?';
+    speech=key==='practice'?'네가 알려 준 쪽으로 한 칸 뛰어서 당근을 찾았어!':'별빛 도장을 찾았어요! 깃발 옆에 놓은 나무를 하나 짚어 봐요. 깃발의 어느 쪽에 있나요?';
   }
   document.querySelector('#reward-title').textContent=title;
   document.querySelector('#reward-text').textContent=speech;

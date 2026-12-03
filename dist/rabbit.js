@@ -1,8 +1,8 @@
 'use strict';
 
 const rabbitMoves=[[-1,0,'왼쪽'],[1,0,'오른쪽'],[0,-1,'뒤'],[0,1,'앞']];
-const rabbitKinds=['한 곳에 놓기','두 칸 잇기','꺾이는 계단 만들기'];
-let rabbitSet=[], rabbitRound=0, rabbitChecked=false, rabbitLeg=0;
+const rabbitKinds=['위에 한 개','옆에 한 개','두 층 당근 계단'];
+let rabbitSet=[], rabbitRound=0, rabbitChecked=false, rabbitHopped=false;
 
 function newRabbitSet(){
   const previousKey='block-festival-last-rabbit';
@@ -10,22 +10,16 @@ function newRabbitSet(){
   try {
     const saved=JSON.parse(localStorage.getItem(previousKey));
     if(Array.isArray(saved))previous=saved;
-  } catch { /* Keep the current visit’s problems when storage is unavailable. */ }
+  } catch { /* Use the current visit's problems when storage is unavailable. */ }
   const choices=[[],[],[]];
-  function neighbor(index,dx,dy){
-    const x=index%size+dx,y=Math.floor(index/size)+dy;
-    return x>=0 && x<size && y>=0 && y<size ? y*size+x : -1;
-  }
-  for(let a=0;a<size*size;a++){
-    choices[0].push([a]);
+  for(let start=0;start<size*size;start++){
+    choices[0].push([start]);
     for(const [dx,dy] of rabbitMoves){
-      const b=neighbor(a,dx,dy);
-      if(b<0)continue;
-      choices[1].push([a,b]);
-      for(const turn of [-1,1]){
-        const c=neighbor(b,dy*turn,dx*turn);
-        if(c>=0)choices[2].push([a,b,c]);
-      }
+      const x=start%size+dx, y=Math.floor(start/size)+dy;
+      if(x<0 || x>=size || y<0 || y>=size)continue;
+      const path=[start,y*size+x];
+      if(dx)choices[1].push(path);
+      choices[2].push(path);
     }
   }
   rabbitSet=choices.map((pool,i)=>{
@@ -33,65 +27,80 @@ function newRabbitSet(){
     return fresh[Math.floor(Math.random()*fresh.length)];
   });
   try {localStorage.setItem(previousKey,JSON.stringify(rabbitSet.map(path=>path.join(','))));} catch {}
-  rabbitRound=0;practiceDelivered=false;resetRabbitAnswer();
+  rabbitRound=0;startRabbitRound();
+}
+function rabbitPath(){return rabbitSet[rabbitRound];}
+function rabbitBoard(){
+  const stacks=emptyBoard();
+  stacks[rabbitPath()[0]].push('wood');
+  return stacks;
+}
+function startRabbitRound(){
+  Object.assign(state.practice,{stacks:rabbitBoard(),history:[],mode:'add',message:''});
+  resetRabbitAnswer();
 }
 function resetRabbitAnswer(){
-  practiceDelivered=false;rabbitChecked=false;rabbitLeg=0;
+  practiceDelivered=false;rabbitChecked=false;rabbitHopped=false;
   document.querySelector('#rabbit-note').textContent='';
   document.querySelector('#rabbit-feedback').textContent='';
 }
-function rabbitPath(){return rabbitSet[rabbitRound];}
 function hopWord(a,b){
   return rabbitMoves.find(([dx,dy])=>a%size+dx===b%size && Math.floor(a/size)+dy===Math.floor(b/size))[2];
 }
 function hopPhrase(word){return word+(word==='뒤'?'로':'으로');}
 function rabbitClue(){
-  const [a,b,c]=rabbitPath();
-  let clue=positionName(a)+'에 나무 한 개를 놓아 줘.';
-  if(b!==undefined)clue+=' 거기서 '+hopPhrase(hopWord(a,b))+' 한 칸 가서 두 층을 쌓아 줘.';
-  if(c!==undefined)clue+=' 두 층에서 '+hopPhrase(hopWord(b,c))+' 한 칸 가서 한 층 더 높은 탑을 만들어 줘.';
-  return clue;
+  if(rabbitRound===0)return '깃발이 꽂힌 나무 위에 한 개 더 쌓아 줘.';
+  const [start,next]=rabbitPath();
+  const clue='깃발 나무 바로 '+hopWord(start,next)+' 칸에 한 개를 놓아 줘.';
+  return rabbitRound===1 ? clue : clue+'\n방금 놓은 나무 위에 한 개 더 쌓아 줘.';
 }
-function rabbitMismatch(){
-  const path=rabbitPath();
-  return state.practice.stacks.findIndex((tower,i)=>tower.length!==path.indexOf(i)+1);
+function rabbitTarget(cell){
+  const [start,next]=rabbitPath();
+  if(cell===start)return rabbitRound===0 ? 2 : 1;
+  return cell===next ? rabbitRound : 0;
+}
+function rabbitHint(){
+  const stacks=state.practice.stacks;
+  if(stacks.some((tower,i)=>tower.length && rabbitTarget(i)===0))return '다른 칸에도 나무가 있어. 문제를 다시 읽고 그 나무를 ‘빼기’로 빼 봐.';
+  if(stacks.some((tower,i)=>tower.length>rabbitTarget(i)))return '나무가 더 쌓인 곳이 있어. 한 개씩 세고 ‘빼기’로 빼 봐.';
+  if(stacks.every((tower,i)=>tower.length===rabbitTarget(i)))return '';
+  if(rabbitRound===0)return '깃발 나무의 윗면을 한 번 톡 눌러 봐.';
+  if(stacks[rabbitPath()[1]].length)return '자리는 맞았어! 새로 놓은 나무 위에 한 개 더 쌓아 줘.';
+  return '깃발 나무를 짚고, 문제에 나온 쪽으로 한 칸만 가 봐.';
 }
 function renderRabbit(title,body,action){
   const guide=document.querySelector('#rabbit-guide');
   const guiding=rabbitChecked && rabbitRound===2 && !practiceDelivered;
   guide.hidden=!guiding;
   title.textContent='토끼 문제 '+(rabbitRound+1)+' / 3 · '+rabbitKinds[rabbitRound];
-  body.textContent=practiceDelivered?'토끼가 네 말을 듣고 당근까지 왔어!':guiding?'네가 만든 계단을 보고 토끼가 뛸 방향을 알려 줘.':rabbitClue();
-  action.hidden=guiding && rabbitLeg<2;
-  action.textContent=practiceDelivered?'새 문제로 다시 놀기':guiding?'길을 말했어요 · 당근 주기':rabbitChecked?'다음 토끼 문제':'토끼에게 확인받기';
+  body.textContent=practiceDelivered?'토끼가 당근을 받았어!':guiding?'토끼가 낮은 나무에서 기다리고 있어.':rabbitClue();
+  action.hidden=guiding && !rabbitHopped;
+  action.textContent=practiceDelivered?'새 문제로 다시 놀기':guiding?'당근 주기':rabbitChecked?'다음 토끼 문제':'토끼에게 확인받기';
   if(guiding){
-    const prompt=rabbitLeg===2 ? '이제 두 번 가는 길을 이어서 소리 내어 알려 줘!' :
-      (rabbitLeg+1)+'층에서 '+(rabbitLeg+2)+'층으로 가려면 어느 쪽으로 한 칸 가야 할까?';
-    document.querySelector('#rabbit-prompt').textContent=prompt;
-    document.querySelector('#rabbit-directions').hidden=rabbitLeg===2;
+    const [start,next]=rabbitPath(), horizontal=Math.floor(start/size)===Math.floor(next/size);
+    document.querySelector('#rabbit-prompt').textContent=rabbitHopped?'토끼가 어느 쪽으로 뛰었는지 말해 봐!':'당근까지 어느 쪽으로 한 칸 뛸까?';
+    const directions=document.querySelector('#rabbit-directions');
+    directions.hidden=rabbitHopped;
+    for(const button of directions.querySelectorAll('[data-hop]')){
+      const side=button.dataset.hop==='왼쪽' || button.dataset.hop==='오른쪽';
+      button.hidden=side!==horizontal;
+    }
   }
 }
 function handleRabbitAction(){
   if(practiceDelivered || (rabbitChecked && rabbitRound<2)){
-    if(practiceDelivered)newRabbitSet();else {rabbitRound++;resetRabbitAnswer();}
-    Object.assign(state.practice,{stacks:emptyBoard(),history:[],mode:'add'});
-    setBoardCamera('home');tell('토끼가 낸 문제를 읽어 봐요.');updateBoard();return;
+    if(practiceDelivered)newRabbitSet();else {rabbitRound++;startRabbitRound();}
+    setBoardCamera('home');tell('깃발 나무에서 시작해 봐요.');updateBoard();return;
   }
   if(!rabbitChecked){
-    const mismatch=rabbitMismatch();
-    if(mismatch!==-1){
-      const hints=['판에 적힌 ‘내 앞’에서 앞줄과 뒷줄을 찾아 봐. 첫 문장을 다시 읽어 줄래?',
-        '첫 나무를 짚고, 문제에 나온 쪽으로 손가락을 한 칸 옮겨 봐.',
-        '낮은 층부터 손가락으로 길을 따라가 봐. 어느 곳에서 방향을 바꿀까?'];
-      document.querySelector('#rabbit-feedback').textContent=hints[rabbitRound];
-      return;
-    }
+    const hint=rabbitHint();
+    if(hint){document.querySelector('#rabbit-feedback').textContent=hint;return;}
     rabbitChecked=true;
     if(rabbitRound===2)setBoardCamera('home');
-    document.querySelector('#rabbit-feedback').textContent=rabbitRound===2?'계단 완성! 토끼에게 당근까지 가는 길을 알려 줘.':'맞았어! 다음 문제로 가 볼까?';
+    document.querySelector('#rabbit-feedback').textContent=rabbitRound===2?'두 층 계단 완성!':'맞았어! 다음 문제로 가 볼까?';
     updateBoard();return;
   }
-  if(rabbitLeg===2){
+  if(rabbitHopped){
     practiceDelivered=true;
     document.querySelector('#rabbit-feedback').textContent='';
     updateBoard();showReward('practice');
@@ -99,12 +108,10 @@ function handleRabbitAction(){
 }
 document.querySelector('#rabbit-directions').addEventListener('click',event=>{
   const button=event.target.closest('[data-hop]');
-  if(!button || active!=='practice' || !rabbitChecked || rabbitLeg>=2)return;
-  const path=rabbitPath(), expected=hopWord(path[rabbitLeg],path[rabbitLeg+1]);
-  const note=document.querySelector('#rabbit-note');
-  if(button.dataset.hop!==expected){note.textContent='토끼가 있는 층과 다음 층을 차례로 짚어 봐.';return;}
-  rabbitLeg++;
-  note.textContent=rabbitLeg===1?'맞았어! 이제 두 번째 길을 찾아 줘.' :
-    '“1층에서 '+hopPhrase(hopWord(path[0],path[1]))+' 한 칸, 2층에서 '+hopPhrase(hopWord(path[1],path[2]))+' 한 칸 가!”';
+  if(!button || button.hidden || active!=='practice' || rabbitRound!==2 || !rabbitChecked || rabbitHopped)return;
+  const expected=hopWord(...rabbitPath()), note=document.querySelector('#rabbit-note');
+  if(button.dataset.hop!==expected){note.textContent='토끼가 있는 칸에서 당근이 있는 칸을 손가락으로 짚어 봐.';return;}
+  rabbitHopped=true;
+  note.textContent='“'+hopPhrase(expected)+' 한 칸 뛰어!”';
   updateBoard();
 });

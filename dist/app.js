@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector);
 const size = 4, maxLayers = 3;
 const emptyBoard = () => Array.from({length:size*size}, () => []);
 const lessons = {
-  practice:{title:'토끼의 당근 계단', instruction:'격자를 톡 눌러 세 층까지 쌓아요. 판을 꾹 누른 채 끌면 빙글빙글 돌아가요.', reflect:'마지막에는 토끼가 당근을 찾도록 1층부터 가는 길을 말해 줘요.'},
+  practice:{title:'토끼의 당근 계단', instruction:'깃발 나무 한 개가 놓여 있어요. 토끼의 말을 읽고 나무를 쌓아 봐요.', reflect:'마지막에는 토끼에게 어느 쪽으로 뛸지 알려 줘요.'},
   copy:{title:'보고 따라 쌓기', instruction:'예시와 똑같이 쌓고 ‘두 모양 비교하기’를 눌러요. 모양마다 처음 맞히면 1크레딧을 받아요.'},
   quiz:{title:'별빛 보물찾기', instruction:'단서대로 쌓고 판을 돌려 살펴봐요. 새 모양을 힌트 없이 맞히면 1크레딧을 받아요.', reflect:'힌트를 쓴 문제에서도 별은 모을 수 있어요.'},
   art:{title:'축제 장난감 가게', instruction:'‘쌓기’를 고르고 빈 곳을 톡 눌러요. 윗면을 누르면 위에, 옆면을 누르면 그 옆에 붙어요. 꾹 누른 채 끌면 옮겨요.', reflect:'블록의 위치를 넣어 친구에게 내 장난감을 소개해요.'}
@@ -27,20 +27,28 @@ function positionName(index) {
   return ['맨 뒷줄','뒤에서 두 번째 줄','앞에서 두 번째 줄','맨 앞줄'][Math.floor(index/size)]+' '+
     ['왼쪽 끝','왼쪽에서 두 번째 칸','오른쪽에서 두 번째 칸','오른쪽 끝'][index%size];
 }
+function flaggedCell(){
+  if(active==='practice')return rabbitPath()[0];
+  if(active==='quiz')return questions[questionIndex].start;
+  return -1;
+}
 function changeStack(index, fromKeyboard = false) {
   if (active==='quiz' && !questStarted) return;
   if (solved && active === 'quiz') { tell('맞았어요! 다음 활동 버튼을 눌러 보세요.'); return; }
   const s = currentState(), stack = s.stacks[index];
   if (s.mode === 'add' && stack.length === maxLayers) { tell('이 칸은 벌써 세 층이에요. 다른 칸에 쌓아 보세요.'); return; }
   if (s.mode === 'remove' && !stack.length) { tell('여기는 빈 칸이에요. 블록이 있는 칸을 눌러 보세요.'); return; }
+  if(active==='practice' && s.mode==='remove' && index===flaggedCell() && stack.length===1){
+    tell('깃발 나무는 시작 자리예요. 그 위나 옆에 놓은 나무를 빼 봐요.');return;
+  }
   if(active==='practice') resetRabbitAnswer();
   if (active==='quiz') questHintCell=null;
   if (active==='copy') modelMatched=false;
   saveUndo();
   if (s.mode === 'add') stack.push('wood');
   else stack.pop();
-  if(active==='quiz'){
-    const start=questions[questionIndex].start;
+  if(active==='quiz' || active==='practice'){
+    const start=flaggedCell();
     const dir=rabbitMoves.find(([dx,dy])=>start%size+dx===index%size && Math.floor(start/size)+dy===Math.floor(index/size));
     const place=index===start ? '깃발 칸' : dir ? '깃발 바로 '+dir[2]+' 칸' : '이 칸';
     tell(stack.length ? place+'에 나무가 '+['','한','두','세'][stack.length]+' 개 있어요.' : place+'이 비었어요.');
@@ -54,7 +62,7 @@ function cellGroup(index, keyboard) {
   if (keyboard) {
     group.setAttribute('role','button');
     group.setAttribute('tabindex','0');
-    const flag=active==='quiz' && index===questions[questionIndex].start ? '깃발 칸, ' : '';
+    const flag=index===flaggedCell() ? '깃발 칸, ' : '';
     group.setAttribute('aria-label',flag+positionName(index)+', '+currentState().stacks[index].length+'층');
   } else group.setAttribute('aria-hidden','true');
   return group;
@@ -82,7 +90,8 @@ function updateBoard() {
   if (art && count) countLabel+=' · 가장 높은 탑 '+artBlocks.reduce((h,b)=>Math.max(h,b.level+1),0)+'층';
   $('#count').textContent=countLabel;
   $('#undo').disabled = !s.history.length;
-  $('#clear').disabled = count===0 && !(art && (artStyle.bubble || artStyle.background!=='plain'));
+  $('#clear').textContent=active==='practice'?'내가 놓은 나무 비우기':'모두 비우기';
+  $('#clear').disabled = active==='practice' ? count===1 : count===0 && !(art && (artStyle.bubble || artStyle.background!=='plain'));
   $('#orientation').textContent = art ? (artSpinning ? '작품을 끌어 돌려요. 다 보았으면 ‘다시 꾸미기’를 눌러요.' : toolInstruction()) :
     (active==='quiz' ? '칸을 톡 누르면 쌓이고, 판을 끌면 돌아가요. ‘내 앞’이 맨 앞줄이에요.' : '끌어서 돌리거나 네 방향 버튼을 눌러요.');
   if(art && !artSpinning)artBoard.setAttribute('aria-label','작업판. 방향키로 자리를 고르고 엔터로 선택해요. '+toolInstruction());
@@ -179,8 +188,8 @@ $('#clear').addEventListener('click',() => {
   if (active==='art') cancelDrag();
   saveUndo();
   if (active === 'art') {artBlocks.length=0;artStyle={...defaultArtStyle};refreshShop();}
-  else currentState().stacks = emptyBoard();
-  reopenQuestion(); tell('모두 비웠어요. 되돌리면 다시 볼 수 있어요.'); updateBoard();
+  else currentState().stacks = active==='practice' ? rabbitBoard() : emptyBoard();
+  reopenQuestion(); tell(active==='practice'?'깃발 나무만 남겼어요.':'모두 비웠어요. 되돌리면 다시 볼 수 있어요.'); updateBoard();
 });
 $('#undo').addEventListener('click',() => {
   const s = currentState();
@@ -215,7 +224,6 @@ function route(moveFocus) {
   if (!home && !concepts) {
     if(active==='practice' && (!rabbitSet.length || previousRoute==='home')) {
       newRabbitSet();
-      Object.assign(state.practice,{stacks:emptyBoard(),history:[],mode:'add',message:''});
       Object.assign(boardCameras.practice,cameraPresets.home,{preset:'home'});
     }
     if(active==='quiz' && (!questions.length || previousRoute==='home'))resetQuest(false);
