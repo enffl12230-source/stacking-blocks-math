@@ -11,6 +11,12 @@ const chestPoint={x:432,y:92};
 let questStarted=false, questHintCell=null, questSound=false, questAudio=null, lastMapState='';
 let starFlight=null;
 
+function questFlag([x,y]){
+  const mark=svgNode('g',{transform:'translate('+x+' '+y+')','pointer-events':'none','aria-hidden':'true','data-quest-flag':''});
+  mark.append(svgNode('path',{d:'M-5 7v-16h13L4-5l4 4H-5',fill:'#ffbf45',stroke:'#68431b','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}));
+  return mark;
+}
+
 // The small canvas is the map's native pixel resolution. The HTML controls scale independently.
 function drawQuestMap(){
   const ctx=document.querySelector('#quest-map').getContext('2d');

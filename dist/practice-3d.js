@@ -9,6 +9,8 @@ const cameraPresets = {
   right: {yaw:Math.PI/2, pitch:0, label:'오른쪽에서 본 모양'}
 };
 const boardCameras = Object.fromEntries(['practice','quiz','copy','art'].map(key=>[key,{...cameraPresets.home,preset:'home'}]));
+// Leave the center of the tile behind a two-block tower visible and tappable.
+const questHomeView={yaw:Math.PI/24,pitch:Math.PI*.44,label:'기본 보기'};
 let camera = boardCameras.practice;
 let artSpinning = false;
 const cubeFaces = [
@@ -66,10 +68,12 @@ function drawBlockBoard() {
   updateViewControls();
 }
 function drawGrid(svg,stacks,interactive){
-  const view=sceneProjection(camera,[0,1.35,0],54,280,190);
+  const quiz=interactive && active==='quiz';
+  const view=quiz ? sceneProjection(camera,[0,1,0],60,280,190) : sceneProjection(camera,[0,1.35,0],54,280,190);
   const groupFor=(index,focusable)=>interactive ? cellGroup(index,focusable) : svgNode('g');
   const fragment=document.createDocumentFragment(), blocks=[];
   const practice=interactive && active==='practice';
+  const start=quiz ? questions[questionIndex].start : -1;
   const path=practice ? rabbitPath() : [];
   const above=view.eye[1]>.04;
   const project=points=>points.map(p=>view.point(...p));
@@ -83,10 +87,14 @@ function drawGrid(svg,stacks,interactive){
     const tile=groupFor(index,!stack.length);
     tile.append(surface(project(floorCorners(x,z)),{fill:above ? ((x+z)%2 ? '#faf9ee' : '#e4eadf') : 'none',
       stroke:above?'#a3b4a8':'#cbd6df','stroke-width':above?1.4:.75,'pointer-events':'all'}));
+    if(index===start && !stack.length && above)tile.append(questFlag(view.point(x+.5,0,z+.5)));
     fragment.append(tile);
     for (const [level,color] of stack.entries()) {
-      blocks.push({depth:view.depth(x+.5,level+.5,z+.5),group:projectBlock(x,level,z,color,view,groupFor(index,level===stack.length-1),
-        (dx,dy,dz)=>occupied(stacks,index%size+dx,level+dy,Math.floor(index/size)+dz))});
+      const top=level===stack.length-1;
+      const group=projectBlock(x,level,z,color,view,groupFor(index,top),
+        (dx,dy,dz)=>occupied(stacks,index%size+dx,level+dy,Math.floor(index/size)+dz));
+      if(index===start && top && above)group.append(questFlag(view.point(x+.26,level+1,z+.5)));
+      blocks.push({depth:view.depth(x+.5,level+.5,z+.5),group});
     }
   }
   for (const block of blocks.sort((a,b)=>a.depth-b.depth)) fragment.append(block.group);
@@ -112,11 +120,13 @@ function drawGrid(svg,stacks,interactive){
     stacks.forEach((stack,index)=>{
       if (!stack.length) return;
       const [x,y]=view.point(index%size-1.5,stack.length,Math.floor(index/size)-1.5);
-      fragment.append(boardLabel(x,y+5,stack.length+'층'));
+      fragment.append(boardLabel(index===start ? x+8 : x,y+5,stack.length+'층'));
     });
   }
   if (Math.abs(view.eye[1])>.12) {
-    for (const [x,z,name] of [[0,2.48,'내 앞'],[2.58,0,'오른쪽']]) {
+    const directions=[[0,2.48,'내 앞'],[2.58,0,'오른쪽']];
+    if(quiz)directions.push([0,-2.48,'뒤'],[-2.58,0,'왼쪽']);
+    for (const [x,z,name] of directions) {
       const [px,py]=view.point(x,0,z);
       fragment.append(boardLabel(px,py+5,name));
     }
@@ -164,7 +174,7 @@ function setArtSpinning(value) {
 document.querySelector('#art-spin').addEventListener('click',()=>setArtSpinning(!artSpinning));
 function setBoardCamera(preset) {
   endOrbit();
-  Object.assign(camera,cameraPresets[preset],{preset});
+  Object.assign(camera,active==='quiz' && preset==='home' ? questHomeView : cameraPresets[preset],{preset});
   drawBlockBoard();
 }
 document.querySelectorAll('[data-camera]').forEach(button=>button.addEventListener('click',()=>setBoardCamera(button.dataset.camera)));

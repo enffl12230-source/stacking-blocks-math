@@ -39,7 +39,12 @@ function changeStack(index, fromKeyboard = false) {
   saveUndo();
   if (s.mode === 'add') stack.push('wood');
   else stack.pop();
-  tell(positionName(index)+'에 남은 블록은 '+stack.length+'개예요.');
+  if(active==='quiz'){
+    const start=questions[questionIndex].start;
+    const dir=rabbitMoves.find(([dx,dy])=>start%size+dx===index%size && Math.floor(start/size)+dy===Math.floor(index/size));
+    const place=index===start ? '깃발 칸' : dir ? '깃발 바로 '+dir[2]+' 칸' : '이 칸';
+    tell(stack.length ? place+'에 나무가 '+['','한','두','세'][stack.length]+' 개 있어요.' : place+'이 비었어요.');
+  } else tell(positionName(index)+'에 남은 블록은 '+stack.length+'개예요.');
   updateBoard();
   if (fromKeyboard) artBoard.querySelector('[data-cell="'+index+'"][tabindex="0"]').focus();
 }
@@ -49,7 +54,8 @@ function cellGroup(index, keyboard) {
   if (keyboard) {
     group.setAttribute('role','button');
     group.setAttribute('tabindex','0');
-    group.setAttribute('aria-label',positionName(index)+', '+currentState().stacks[index].length+'층');
+    const flag=active==='quiz' && index===questions[questionIndex].start ? '깃발 칸, ' : '';
+    group.setAttribute('aria-label',flag+positionName(index)+', '+currentState().stacks[index].length+'층');
   } else group.setAttribute('aria-hidden','true');
   return group;
 }
@@ -118,7 +124,10 @@ $('#check').addEventListener('click',() => {
     questChime('found');
   } else {
     questHintCell=null;
-    tell('한 번 더 살펴봐요. 놓은 자리와 층수가 단서와 같나요?');
+    const wrongPlace=state.quiz.stacks.some((stack,i)=>stack.length && !target[i]);
+    const missing=state.quiz.stacks.some((stack,i)=>!stack.length && target[i]);
+    tell(wrongPlace ? '다른 칸에 놓인 나무가 있어요. 깃발을 보고 자리를 다시 찾아봐요.' :
+      missing ? '아직 나무를 놓을 칸이 있어요. 단서를 한 줄씩 살펴봐요.' : '자리는 맞았어요! 각 칸의 나무를 다시 세어 봐요.');
   }
   revealQuizCell();showQuestion();
   if (solved) $('#next').focus({preventScroll:true});
@@ -131,9 +140,13 @@ function revealQuizCell() {
 $('#hint').addEventListener('click', () => {
   if (active!=='quiz' || solved || !questStarted) return;
   const target=clueHeights();
-  questHintCell=state.quiz.stacks.findIndex((stack,i)=>stack.length!==target[i]);
+  const stacks=state.quiz.stacks;
+  const next=questions[questionIndex].answer.find(([i,h])=>stacks[i].length!==h);
+  questHintCell=next ? next[0] : stacks.findIndex((stack,i)=>stack.length!==target[i]);
   usedQuestHint=true;showQuestion();
-  tell(questHintCell<0 ? '단서와 꼭 맞아요. 별 찾기를 눌러요!' : questions[questionIndex].hint+' 테두리가 빛나는 칸을 살펴봐요.');
+  if(questHintCell<0)tell('단서와 꼭 맞아요. 별 찾기를 눌러요!');
+  else if(stacks[questHintCell].length>target[questHintCell])tell('‘빼기’를 고르고 빛나는 칸에서 나무 한 개를 빼 봐요.');
+  else tell('‘쌓기’를 고르고 빛나는 칸에 나무 한 개를 놓아 봐요.');
   revealQuizCell();
 });
 $('#next').addEventListener('click', () => {
@@ -146,7 +159,7 @@ $('#next').addEventListener('click', () => {
   if(chestOpened)resetQuest(true);
   else {
     questionIndex++;solved=false;usedQuestHint=false;questHintCell=null;
-    Object.assign(state.quiz,{stacks:emptyBoard(),history:[],mode:'add'});
+    resetQuestBoard();
   }
   showQuestion();tell('토끼와 함께 새 단서를 읽어 봐요.');updateBoard();
   focusQuestMap();

@@ -1,6 +1,6 @@
 'use strict';
 
-const levelNames=['첫 자리 찾기','이웃한 두 탑','나란한 세 탑','꺾이는 길','가운데 탑과 네 이웃'];
+const levelNames=['깃발에 한 개','위에 한 개 더','옆에 나란히','앞과 뒤','깃발 둘레에 쌓기'];
 let questions=[], usedQuestHint=false;
 let recentBoards=[];
 
@@ -9,49 +9,32 @@ function challengeKey(answer){
 }
 function newQuestSet(){
   const pools=levelNames.map(()=>new Map());
-  const hints=['‘내 앞’을 찾고, 어느 줄인지 먼저 살펴봐요.','첫 탑에서 손가락을 한 칸 움직여 봐요.',
-    '첫 탑부터 세 탑을 차례로 짚어 봐요.','꺾이는 곳에서 다음 방향을 다시 읽어 봐요.',
-    '가운데 탑을 먼저 짓고, 그 탑에서 네 이웃을 하나씩 찾아봐요.'];
-  function add(level,cells,heights,text){
-    const answer=cells.map((cell,i)=>[cell,heights[i]]), key=challengeKey(answer);
-    pools[level].set(key,{key,answer,text,hint:hints[level]});
+  const one='깃발 칸에 나무 한 개를 놓아요.', two='깃발 칸에 나무 두 개를 쌓아요.';
+  function add(level,answer,steps){
+    const key=challengeKey(answer);
+    // A pair of equal blocks can use either end as its flag, with the same reward key.
+    if(!pools[level].has(key))pools[level].set(key,[]);
+    pools[level].get(key).push({key,answer,start:answer[0][0],text:steps.join('\n')});
   }
-  function step(cell,dx,dy){
-    if(cell<0)return -1;
-    const col=cell%size+dx,row=Math.floor(cell/size)+dy;
-    return col>=0 && col<size && row>=0 && row<size ? row*size+col : -1;
-  }
-  for(let a=0;a<size*size;a++){
-    const start=positionName(a)+'에 ';
-    add(0,[a],[1],start+'나무 한 개를 놓아요.');
+  for(let start=0;start<size*size;start++){
+    const col=start%size,row=Math.floor(start/size);
+    add(0,[[start,1]],[one]);
+    add(1,[[start,2]],[one,'그 위에 한 개 더 쌓아요.']);
+    const sides=[],ends=[];
     for(const [dx,dy,word] of rabbitMoves){
-      const b=step(a,dx,dy);
-      if(b<0)continue;
-      const dir=hopPhrase(word);
-      add(1,[a,b],[1,2],start+'한 개를 놓아요. 그 자리에서 '+dir+' 한 칸 가서 두 층을 쌓아요.');
-      const c=step(b,dx,dy);
-      if(c>=0){
-        for(const heights of [[1,2,3],[3,2,1],[2,1,2]]){
-          add(2,[a,b,c],heights,start+'첫 탑을 만들어요. '+dir+' 한 칸씩 옮겨 가며 세 탑을 만들어요. 처음부터 '+heights.join('층, ')+'층이에요.');
-        }
-      }
-      for(const sign of [-1,1]){
-        const tx=dy*sign,ty=dx*sign,corner=step(b,tx,ty),end=step(corner,tx,ty);
-        if(end<0)continue;
-        const turn=hopPhrase(hopWord(b,corner));
-        for(const h of [1,2]){
-          add(3,[a,b,corner,end],[h,h+1,h,2],start+h+'층을 쌓아요. '+dir+' 한 칸 가서 한 층 더 높게 쌓아요. 거기서 '+turn+' 한 칸 가서 첫 탑과 같은 높이로 쌓아요. 같은 쪽으로 한 칸 더 가서 두 층을 쌓아요.');
-        }
+      if(col+dx<0 || col+dx>=size || row+dy<0 || row+dy>=size)continue;
+      const cell=start+dx+dy*size;
+      const step='깃발 바로 '+word+' 칸에 한 개를 놓아요.';
+      if(dx){
+        sides.push({cell,step});
+        add(2,[[start,1],[cell,1]],[one,step]);
+      }else{
+        ends.push({cell,step});
+        add(3,[[start,2],[cell,1]],[two,step]);
       }
     }
-    const neighbors=rabbitMoves.map(([dx,dy])=>step(a,dx,dy));
-    if(neighbors.includes(-1))continue;
-    for(let high=0;high<4;high++){
-      for(let low=0;low<4;low++){
-        if(low===high)continue;
-        const heights=neighbors.map((_,i)=>i===high?3:i===low?1:2);
-        add(4,[a,...neighbors],[2,...heights],start+'가운데 탑을 두 층으로 쌓아요. 그 탑의 '+rabbitMoves[high][2]+'에는 한 층 더 높게, '+rabbitMoves[low][2]+'에는 한 층 더 낮게 쌓아요. 남은 두 이웃 칸에는 가운데 탑과 같은 높이로 쌓아요.');
-      }
+    for(const side of sides)for(const end of ends){
+      add(4,[[start,2],[side.cell,1],[end.cell,1]],[two,side.step,end.step]);
     }
   }
   const storageKey='block-festival-recent-islands';
@@ -59,23 +42,31 @@ function newQuestSet(){
     const stored=JSON.parse(localStorage.getItem(storageKey));
     if(Array.isArray(stored))recentBoards=stored;
   } catch { /* Use this visit's history. */ }
+  const pick=items=>items[Math.floor(Math.random()*items.length)];
   questions=pools.map((pool,i)=>{
-    const history=Array.isArray(recentBoards[i])?recentBoards[i]:[];
-    const recent=history.length>=pool.size ? [] : history;
-    const excluded=recent.length ? recent : history.slice(-1);
-    const fresh=[...pool.values()].filter(problem=>!excluded.includes(problem.key));
-    const chosen=fresh[Math.floor(Math.random()*fresh.length)];
-    recentBoards[i]=[...recent,chosen.key];
-    return chosen;
+    const saved=Array.isArray(recentBoards[i]) ? recentBoards[i] : [];
+    const history=[...new Set(saved.filter(key=>pool.has(key)))];
+    let fresh=[...pool.keys()].filter(key=>!history.includes(key));
+    if(!fresh.length){
+      const last=history.at(-1);
+      history.length=0;
+      fresh=[...pool.keys()].filter(key=>key!==last);
+    }
+    const key=pick(fresh);
+    recentBoards[i]=[...history,key];
+    return pick(pool.get(key));
   });
   try {localStorage.setItem(storageKey,JSON.stringify(recentBoards));} catch {}
+}
+function resetQuestBoard(){
+  Object.assign(state.quiz,{stacks:emptyBoard(),history:[],mode:'add',message:''});
+  Object.assign(boardCameras.quiz,questHomeView,{preset:'home'});
 }
 function resetQuest(started){
   newQuestSet();
   questStarted=started;questionIndex=0;solved=false;chestOpened=false;
   usedQuestHint=false;questHintCell=null;lastMapState='';
-  Object.assign(state.quiz,{stacks:emptyBoard(),history:[],mode:'add',message:''});
-  Object.assign(boardCameras.quiz,cameraPresets.home,{preset:'home'});
+  resetQuestBoard();
 }
 
 const models=[

@@ -36,6 +36,7 @@
 [data-quest=play] .mission { background:#fdf3dc; border:2px solid #d5b77d; }
 [data-quest=play] #mission-title { color:#684825; font-size:1.12rem; }
 [data-quest=play] #mission-title:focus { outline:none; }
+[data-quest=play] #mission-text { white-space:pre-line; line-height:1.65; }
 [data-quest=play] .bench { background:#f7f6ed; border:3px solid #40536c; box-shadow:0 4px 0 #2c3a50; }
 [data-quest=play] .bench-head { background:#304361; color:#fff9e7; }
 [data-quest=play] #count { color:#ffdd95; }
