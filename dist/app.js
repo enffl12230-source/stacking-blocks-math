@@ -4,7 +4,7 @@ const size = 4, maxLayers = 3;
 const emptyBoard = () => Array.from({length:size*size}, () => []);
 const lessons = {
   practice:{title:'토끼의 당근 계단', instruction:'격자를 톡 눌러 세 층까지 쌓아요. 판을 꾹 누른 채 끌면 빙글빙글 돌아가요.', reflect:'마지막에는 토끼가 당근을 찾도록 1층부터 가는 길을 말해 줘요.'},
-  copy:{title:'보고 따라 쌓기', instruction:'예시를 보고 내 판에 같은 모양을 만들어요.', reflect:'가장 높은 탑은 어느 쪽에 있나요?'},
+  copy:{title:'보고 따라 쌓기', instruction:'예시를 보고 내 판에 같은 모양을 만들어요.'},
   quiz:{title:'별빛 보물찾기', instruction:'단서대로 쌓고 판을 돌려 살펴봐요. 새 모양을 힌트 없이 맞히면 1크레딧을 받아요.', reflect:'힌트를 쓴 문제에서도 별은 모을 수 있어요.'},
   art:{title:'축제 장난감 가게', instruction:'‘쌓기’를 고르고 빈 곳을 톡 눌러요. 윗면을 누르면 위에, 옆면을 누르면 그 옆에 붙어요. 꾹 누른 채 끌면 옮겨요.', reflect:'블록의 위치를 넣어 친구에게 내 장난감을 소개해요.'}
 };
@@ -75,7 +75,6 @@ artBoard.addEventListener('keydown', event => {
 });
 function updateBoard() {
   const s = currentState(), art = active === 'art';
-  $('#reflect').textContent = lessons[active].reflect;
   const count = art ? artBlocks.length : s.stacks.reduce((sum,stack) => sum+stack.length,0);
   if (art && !artSpinning) drawArt();
   else drawBlockBoard();
@@ -224,7 +223,8 @@ function route(moveFocus) {
     const art = active === 'art', quiz = active === 'quiz';
     $('#activity-title').textContent = lessons[active].title;
     $('#instruction').textContent = lessons[active].instruction;
-    $('#reflect').textContent = lessons[active].reflect;
+    $('#reflect').textContent = lessons[active].reflect ?? '';
+    $('.talk-entry').hidden = !lessons[active].reflect;
     $('#board-title').textContent = art ? '내 작품' : quiz ? '탐험 쌓기판' : active==='copy'?'내가 쌓는 모양':'쌓기판';
     $('#quiz-actions').hidden = !quiz;
     $('#mission-icon').replaceChildren(festivalIcon(active));
