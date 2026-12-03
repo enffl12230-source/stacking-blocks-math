@@ -219,6 +219,7 @@ function route(moveFocus) {
       Object.assign(boardCameras.practice,cameraPresets.home,{preset:'home'});
     }
     if(active==='quiz' && (!questions.length || previousRoute==='home'))resetQuest(false);
+    if(active==='copy' && (!models.length || previousRoute==='home'))newCopySet();
     camera = boardCameras[active];
     const art = active === 'art', quiz = active === 'quiz';
     $('#activity-title').textContent = lessons[active].title;
