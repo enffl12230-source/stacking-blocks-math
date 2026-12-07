@@ -1,0 +1,49 @@
+.pf-canvas{width:1600px;height:900px;transform:scale(1.2);transform-origin:top left;position:relative;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;color:#193a36}
+.pf-canvas *{box-sizing:border-box}
+.pf-page{position:absolute;inset:0;overflow:hidden;background:#f7f4eb;font-weight:600;letter-spacing:-.045em;word-break:keep-all}
+.pf-mast{position:absolute;left:72px;right:72px;top:31px;display:flex;justify-content:space-between;align-items:center;padding-bottom:15px;border-bottom:1.5px solid #a4afa0;font-size:21px}
+.pf-brand{display:flex;gap:15px;align-items:center}
+.pf-brand i{display:inline-block;width:20px;height:20px;background:#d89645;transform:rotate(30deg);border-radius:4px;border:2px solid #72583e}
+.pf-brand b,.pf-time b{color:#9ca7a0;font-weight:400;margin:0 2px}
+.pf-time{font:17px/1 Consolas,monospace;letter-spacing:.025em}
+.pf-kicker{position:absolute;top:86px;left:74px;display:flex;align-items:center;gap:13px;color:#3b685e;font-size:19px;font-weight:700}
+.pf-kicker i{display:inline-block;width:32px;height:2px;background:#72a08b}
+.pf-heading{position:absolute;left:69px;top:114px;font-size:51px;letter-spacing:-.085em;line-height:1.16;font-weight:900}
+.pf-origin{position:absolute;right:74px;top:145px;font-size:16px;color:#52655d}
+.pf-witnesses{position:absolute;left:71px;right:71px;top:199px;display:flex;justify-content:space-between}
+.pf-witness{border:2px solid #9b9c8e;border-radius:16px;overflow:hidden;box-shadow:0 5px 0 #25372a13}
+.pf-after{border-color:#47786c}
+.pf-strip{width:704px;height:55px;display:flex;align-items:center;gap:16px;padding:0 18px;background:#e7e3d8;color:#423f37}
+.pf-after .pf-strip{background:#d7e9dd;color:#183e33}
+.pf-strip b{display:flex;align-items:center;gap:9px;font-size:23px;line-height:1.15;font-weight:800;white-space:nowrap}
+.pf-strip i{width:9px;height:9px;border-radius:50%;background:#a17a54}
+.pf-after .pf-strip i{background:#348876}
+.pf-strip span{border-left:1px solid #a6afa0;padding-left:15px;font-size:18px}
+.pf-viewport{position:relative;width:704px;height:379px;overflow:hidden}
+.pf-tag{position:absolute;background:#fffdf0eb;color:#345047;font-weight:700;font-size:17px;padding:6px 12px;border:1px solid #929a83;border-radius:18px}
+.pf-rule{position:absolute;left:0;right:0;height:1px;background:#cbd0c2}
+.pf-focus{border:2px solid #aa6a31;border-radius:10px;pointer-events:none}
+.pf-photo-band{display:flex;align-items:center;justify-content:space-between;padding:13px 25px;font-size:20px}
+.pf-photo-band b{font-size:16px;color:#577060;font-weight:600}
+.pf-grid-inset{position:absolute;inset:0 0 0 auto;width:244px;background:#fafbfd;border-left:1px solid #c1cbd2;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px}
+.pf-grid-inset span{font-size:19px;color:#425773}
+.pf-grid-inset img{width:auto;height:279px;max-width:220px}
+.pf-clue{position:absolute;top:295px;left:0;right:0;height:84px;display:grid;place-items:center;padding:0 20px;text-align:center;background:#fff9e9;border-top:1px solid #c8b99c;font-size:22px;font-weight:700}
+.pf-notes{position:absolute;left:72px;right:72px;top:666px;display:grid;gap:10px}
+.pf-quote,.pf-reason{display:flex;align-items:center;min-height:72px;padding:11px 22px;border-radius:12px;background:#1c4039;color:#fff7e7}
+.pf-reason{background:#e8e8da;color:#2b423a;min-height:69px}
+.pf-note-name{font-size:19px;font-weight:700;display:flex;align-items:center;gap:11px;flex:0 0 218px;letter-spacing:-.045em}
+.pf-note-name i{width:9px;height:9px;display:inline-block;transform:rotate(45deg);background:#edc87e}
+.pf-reason .pf-note-name i{background:#598773}
+.pf-note-value{font-size:27px;line-height:1.38;letter-spacing:-.06em}
+.pf-reason .pf-note-value{font-size:25px}
+.pf-track{position:absolute;left:72px;right:72px;bottom:33px;display:flex;gap:6px}
+.pf-track>div{height:4px;background:#d5d9ca;border-radius:5px;overflow:hidden}
+.pf-track i{display:block;background:#5b8b78;height:100%;transform-origin:left}
+.pf-proof{padding:22px 37px;background:#edf4e9;height:100%}
+.pf-proof-head{font-size:24px;margin:3px 0 19px;font-weight:800}
+.pf-proof-row{display:flex;align-items:center;gap:13px;border-bottom:1px solid #c1d1be;font-size:23px;padding:10px 0}
+.pf-proof-row b{color:#31745a}
+.pf-test-result{padding-top:19px;font-size:23px}
+.pf-test-result strong{font:700 33px/1 Consolas,monospace;margin:0 8px;color:#36745a}
+.pf-transition{position:absolute;inset:0;background:#f7f4eb;pointer-events:none}

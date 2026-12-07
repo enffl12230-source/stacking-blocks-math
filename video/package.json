@@ -1,0 +1,25 @@
+{
+  "name": "stacking-blocks-trailer",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "remotion studio src/index.jsx",
+    "voice:trailer": "node scripts/trailer-voice.mjs",
+    "voice:process": "node scripts/trailer-voice.mjs --process",
+    "render": "node scripts/render.mjs",
+    "render:process": "node scripts/render.mjs process",
+    "capture:process": "node scripts/capture-process.mjs",
+    "capture": "node scripts/capture.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@remotion/renderer": "4.0.548",
+    "playwright-core": "1.65.2",
+    "qrcode": "1.5.4"
+  }
+}
