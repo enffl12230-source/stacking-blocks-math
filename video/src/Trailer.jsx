@@ -36,7 +36,7 @@ function Chrome({scene,section}) {
 }
 function Caption({seconds}) {
   const cue=cues.find(([start,end])=>seconds>=start && seconds<end);
-  // The opening question is already set in large type beside the blocks.
+  // The first cue already appears beside the blocks.
   if(!cue || cue===cues[0]) return null;
   return <div className="caption"><span>{cue[2]}</span></div>;
 }
@@ -75,12 +75,12 @@ function CoverBlocks({t}) {
 }
 function Opening({t}) {
   const titleAt=cues[1][0];
-  const asking=t<titleAt;
-  const opacity=asking ? 1-ramp(t,titleAt-.2,.2) : ramp(t,titleAt,.2);
+  const showIntro=t<titleAt;
+  const opacity=showIntro ? 1-ramp(t,titleAt-.2,.2) : ramp(t,titleAt,.2);
   return <><div className="opening-grid"/>
     <div style={place(64,158,625,410)}><Label>2학년 학생과 선생님을 위한</Label>
       <div style={{opacity}}>
-        {asking ? <h1 className="cover-question">{cues[0][2]}</h1> : <>
+        {showIntro ? <h1 className="cover-intro">{cues[0][2]}</h1> : <>
           <h1 className="cover-title">쌓기나무<br/><em>놀이터</em></h1>
           <p className="cover-lead">블록이 없는 날에도<br/>화면에서 쌓고 돌려 봐요.</p>
         </>}
