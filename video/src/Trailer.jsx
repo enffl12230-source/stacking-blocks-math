@@ -36,7 +36,8 @@ function Chrome({scene,section}) {
 }
 function Caption({seconds}) {
   const cue=cues.find(([start,end])=>seconds>=start && seconds<end);
-  if(!cue) return null;
+  // The opening question is already set in large type beside the blocks.
+  if(!cue || cue===cues[0]) return null;
   return <div className="caption"><span>{cue[2]}</span></div>;
 }
 
@@ -73,36 +74,43 @@ function CoverBlocks({t}) {
   </div>;
 }
 function Opening({t}) {
+  const titleAt=cues[1][0];
+  const asking=t<titleAt;
+  const opacity=asking ? 1-ramp(t,titleAt-.2,.2) : ramp(t,titleAt,.2);
   return <><div className="opening-grid"/>
     <div style={place(64,158,625,410)}><Label>2학년 학생과 선생님을 위한</Label>
-      <h1 className="cover-title">쌓기나무<br/><em>놀이터</em></h1>
-      <p className="cover-lead">블록이 없는 날에도<br/>화면에서 쌓고 돌려 봐요.</p>
+      <div style={{opacity}}>
+        {asking ? <h1 className="cover-question">{cues[0][2]}</h1> : <>
+          <h1 className="cover-title">쌓기나무<br/><em>놀이터</em></h1>
+          <p className="cover-lead">블록이 없는 날에도<br/>화면에서 쌓고 돌려 봐요.</p>
+        </>}
+      </div>
     </div><CoverBlocks t={t}/></>;
 }
 function Count({t}) {
-  const added=t>=3.54, checked=t>=7.04;
+  const added=t>=2.95, checked=t>=5.78;
   return <><TextBlock tag="개념 배우기 · 쌓고 세기" line={<>손가락으로 하나씩<br/>짚어 보세요.</>}>위에 하나 더!<br/><em>모두 몇 개?</em></TextBlock>
     <div className="sheet count-sheet"><div className="sheet-head"><span>쌓고 세기</span><span className="small-note">쌓기나무 개념</span></div>
       <div className="count-figure"><div className="guide-ring"/><Picture html={drawings.layers[Number(added)]} viewBox="46 56 268 230"/></div>
       <div className="sum-row"><span>쌓기나무가 모두 몇 개인가요?</span><b className={checked?'answer done':'answer'}>{checked?'3':'?'}</b><span>개</span></div>
-      <div className="tap-tag" style={{opacity:1-ramp(t,5.15,.4)}}>＋ 한 개 더 쌓기</div>
+      <div className="tap-tag" style={{opacity:1-ramp(t,4.25,.4)}}>＋ 한 개 더 쌓기</div>
       {checked && <div className="tap-tag good">✓ 맞아요!</div>}
     </div></>;
 }
 function Rabbit({t}) {
-  const step=t<1.8?0:t<3.2?1:t<4.48?2:t<7.57?3:4;
+  const step=t<1.8?0:t<2.95?1:t<4.08?2:t<6.48?3:4;
   return <><div className="sheet rabbit-sheet"><div className="sheet-head"><span>토끼의 당근 계단</span><span className="small-note">두 층 계단</span></div>
     <div className="rabbit-board"><Picture html={drawings.steps[step]} viewBox="76 100 408 270"/></div>
     <div className="board-answer">{step<3?'깃발 나무 옆에 두 층 계단을 만들어요.':step===3?'당근까지 어느 쪽으로 뛸까?':'오른쪽으로 한 칸!'}</div>
     </div><TextBlock x={724} y={167} tag="연습하기 · 위치와 방향" line={<>당근까지 딱 한 칸이에요.<br/>어느 쪽인지 알려 줄래요?</>}>토끼야,<br/><em>{step===4?'오른쪽으로!':'어디로 뛸까?'}</em></TextBlock></>;
 }
 function Quest({t}) {
-  const hop=ramp(t,4.4,2);
+  const hop=ramp(t,3.4,1.4);
   return <><div className="night-stars"/><TextBlock y={159} tag="퀴즈 풀기 · 별빛 보물찾기" line={<>새 모양을 힌트 없이 맞히면<br/>별빛 크레딧을 받아요.</>}>단서를 따라<br/><em>별섬 탐험!</em></TextBlock>
-    <div className="console"><div className="console-top"><span><b/> 별빛 보물찾기</span><span className="mono">★ {t>=6.1?'1':'0'} / 5</span></div>
+    <div className="console"><div className="console-top"><span><b/> 별빛 보물찾기</span><span className="mono">★ {t>=4.8?'1':'0'} / 5</span></div>
       <div className="map"><Img src={staticFile('quest-map.png')}/><Img className="sprite chest" src={staticFile('quest-chest.png')}/>
         <Img className="sprite rabbit" style={{left:(6+hop*19.8)+'%',bottom:(34+hop*11+Math.sin(hop*Math.PI)*19)+'%'}} src={staticFile('quest-rabbit.png')}/></div>
-      <div className="quest-clue"><div className="quest-star">{t<6.1?'✧':'★'}</div><div><small>{t<6.1?'첫 번째 단서':'별을 찾았어요!'}</small><strong>{t<6.1?'깃발 칸에 나무 한 개를 놓아요.':'별빛 크레딧 +1'}</strong></div></div>
+      <div className="quest-clue"><div className="quest-star">{t<4.8?'✧':'★'}</div><div><small>{t<4.8?'첫 번째 단서':'별을 찾았어요!'}</small><strong>{t<4.8?'깃발 칸에 나무 한 개를 놓아요.':'별빛 크레딧 +1'}</strong></div></div>
     </div></>;
 }
 function Compare({t}){
@@ -135,8 +143,8 @@ function End(){
     <Star x={764} y={144} r={16}/><Star x={1133} y={537} r={13} color="#fde6b4"/></>;
 }
 const scenes=[
-  [0,'opening','수학 수업용 웹앱',Opening], [8,'count','개념 배우기',Count],
-  [16.5,'practice','놀이 마당',Rabbit], [25.5,'quest','놀이 마당',Quest],
+  [0,'opening','수학 수업용 웹앱',Opening], [12,'count','개념 배우기',Count],
+  [19.125,'practice','놀이 마당',Rabbit], [27,'quest','놀이 마당',Quest],
   [35,'compare','놀이 마당',Compare], [44,'toy','놀이 마당',Toy], [54,'end','놀이터 입장',End],
 ];
 function Scene({index}){

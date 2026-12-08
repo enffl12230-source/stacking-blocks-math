@@ -16,6 +16,7 @@ em {font-style:normal;color:var(--accent)}
 .lead,.cover-lead {font-size:28px;line-height:1.58;font-weight:600;letter-spacing:-.055em}
 .cover-lead {font-size:31px;line-height:1.49}
 .cover-title,.end-title {font-size:95px;line-height:1.08;margin:21px 0 27px}
+.cover-question {font-size:48px;line-height:1.48;letter-spacing:-.055em;word-break:keep-all;margin:24px 0 0}
 .end-title {font-size:102px}
 .opening-grid,.night-stars {position:absolute;inset:95px 0 90px 49%;opacity:.6;background-image:radial-gradient(#6d8f77 1.5px,transparent 1.8px);background-size:24px 24px;mask-image:linear-gradient(90deg,transparent,#000 18%,#000 85%,transparent)}
 .cover-art {position:absolute;left:660px;top:90px;width:550px;height:485px}
