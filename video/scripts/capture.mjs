@@ -59,9 +59,9 @@ try {
   await go('quiz');
   await page.locator('#quest-start').click();
   await page.evaluate(() => {drawQuestMap();});
+  art.quest = {};
   for (const name of ['map','rabbit','chest']) {
-    const data = await page.locator('#quest-'+name).evaluate(canvas => canvas.toDataURL('image/png').split(',')[1]);
-    await writeFile(new URL('quest-'+name+'.png',output), Buffer.from(data,'base64'));
+    art.quest[name] = await page.locator('#quest-'+name).evaluate(canvas => canvas.toDataURL('image/png'));
   }
   await go('copy');
   await page.evaluate(() => {

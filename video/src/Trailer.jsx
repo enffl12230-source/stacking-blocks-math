@@ -108,8 +108,8 @@ function Quest({t}) {
   const hop=ramp(t,3.4,1.4);
   return <><div className="night-stars"/><TextBlock y={159} tag="퀴즈 풀기 · 별빛 보물찾기" line={<>새 모양을 힌트 없이 맞히면<br/>별빛 크레딧을 받아요.</>}>단서를 따라<br/><em>별섬 탐험!</em></TextBlock>
     <div className="console"><div className="console-top"><span><b/> 별빛 보물찾기</span><span className="mono">★ {t>=4.8?'1':'0'} / 5</span></div>
-      <div className="map"><Img src={staticFile('quest-map.png')}/><Img className="sprite chest" src={staticFile('quest-chest.png')}/>
-        <Img className="sprite rabbit" style={{left:(6+hop*19.8)+'%',bottom:(34+hop*11+Math.sin(hop*Math.PI)*19)+'%'}} src={staticFile('quest-rabbit.png')}/></div>
+      <div className="map"><Img src={drawings.quest.map}/><Img className="sprite chest" src={drawings.quest.chest}/>
+        <Img className="sprite rabbit" style={{left:(6+hop*19.8)+'%',bottom:(34+hop*11+Math.sin(hop*Math.PI)*19)+'%'}} src={drawings.quest.rabbit}/></div>
       <div className="quest-clue"><div className="quest-star">{t<4.8?'✧':'★'}</div><div><small>{t<4.8?'첫 번째 단서':'별을 찾았어요!'}</small><strong>{t<4.8?'깃발 칸에 나무 한 개를 놓아요.':'별빛 크레딧 +1'}</strong></div></div>
     </div></>;
 }
@@ -160,6 +160,6 @@ function Scene({index}){
 export function Trailer(){
   return <AbsoluteFill style={{background:ink}}>
     <div className="stage">{scenes.map(([start],i)=><Sequence layout="none" key={start} from={start*fps} durationInFrames={((scenes[i+1]?.[0]??60)-start)*fps}><Scene index={i}/></Sequence>)}</div>
-    <Html5Audio src={staticFile('trailer.wav')}/>
+    <Html5Audio src={staticFile('generated/trailer.m4a')}/>
   </AbsoluteFill>;
 }

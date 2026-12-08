@@ -1,5 +1,7 @@
 // An original, softly plucked waltz with short wooden taps on the block placements.
-import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 const rate = 24000;
 const processFilm = process.argv[2]==='process';
 const story = processFilm ? JSON.parse(readFileSync(new URL('../src/process-story.json',import.meta.url),'utf8')) : null;
@@ -68,5 +70,10 @@ for(let i=0;i<length;i++){
   const sample=(voice[i]*narrationGain+score[i]*musicGain*scoreGain)*fade;
   wav.writeInt16LE(Math.round(32767*Math.tanh(sample*1.13)),44+i*2);
 }
-mkdirSync(new URL('../public/',import.meta.url),{recursive:true});
-writeFileSync(new URL(processFilm?'../public/process/narration.wav':'../public/trailer.wav',import.meta.url),wav);
+if (processFilm) {
+  writeFileSync(new URL('../public/process/narration.wav',import.meta.url),wav);
+} else {
+  const mix = fileURLToPath(new URL('../.cache/voice/mix.wav',import.meta.url));
+  writeFileSync(mix,wav);
+  execFileSync(process.execPath,[fileURLToPath(new URL('./prepare-trailer-audio.mjs',import.meta.url)),mix],{stdio:'inherit'});
+}

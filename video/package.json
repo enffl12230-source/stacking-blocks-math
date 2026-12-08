@@ -3,6 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
+    "predev": "node scripts/prepare-trailer-audio.mjs",
     "dev": "remotion studio src/index.jsx",
     "voice:trailer": "node scripts/trailer-voice.mjs",
     "voice:process": "node scripts/trailer-voice.mjs --process",
